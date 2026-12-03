@@ -275,7 +275,7 @@ export async function scanCommand(args: ParsedArgs): Promise<number> {
   }
   const rawQuantumYear = getString(flags, 'quantum-year');
   const quantumYear = rawQuantumYear === undefined ? DEFAULT_ASSUMPTIONS.quantumYear : Number(rawQuantumYear);
-  if (!/^\d{4}$/.test(rawQuantumYear ?? '2033') || quantumYear < 2024 || quantumYear > 2100) {
+  if (!/^\d{4}$/.test(rawQuantumYear ?? String(DEFAULT_ASSUMPTIONS.quantumYear)) || quantumYear < 2024 || quantumYear > 2100) {
     return usage(`invalid --quantum-year value: ${rawQuantumYear}. Expected a year between 2024 and 2100`);
   }
   const outDir = getString(flags, 'out') ?? './qshield-out';

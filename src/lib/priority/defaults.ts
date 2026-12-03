@@ -30,7 +30,7 @@ export const QUANTUM_YEAR_PRESETS = [
 ] as const;
 
 export const DEFAULT_ASSUMPTIONS: RiskAssumptions = {
-  quantumYear: 2033,
+  quantumYear: 2030,
   shelfLifeYears: {
     ephemeral: 0,
     internal: 3,

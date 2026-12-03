@@ -22,8 +22,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **RSA-2048**: rotate to 4096 bits at the next rotation as the interim
   before ML-DSA / ML-KEM. RSA was not singled out, so the posture stays
   *plan for 2030*.
-- **HTTPS callouts**: the rationale notes the advisory and suggests the
-  Conservative quantum year (2030) for long-lived data.
+- **Default quantum year is now 2030** (was 2033) in the CLI, the browser
+  and reports, so rankings plan against the NIST 2030 deprecation. Use
+  `--quantum-year` or the browser presets to compare 2033 or 2035.
+  Settings saved in a browser keep the year chosen there.
+- **HTTPS callouts**: the rationale notes the advisory.
 
 ### Changed — site
 

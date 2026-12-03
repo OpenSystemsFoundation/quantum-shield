@@ -56,7 +56,7 @@ FLAGS
   --fail-on <severity>                 Exit 4 when any finding is at or above this
                                        severity: critical | high | medium | low.
   --quantum-year <YYYY>                Year a quantum computer is assumed to break
-                                       today's public-key crypto (default: 2033).
+                                       today's public-key crypto (default: 2030).
                                        Findings are ranked act-now / plan / monitor
                                        by data shelf life + fix time vs this year.
   --allow-partial                      Exit 0 even when some categories could not be
