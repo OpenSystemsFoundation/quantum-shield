@@ -156,9 +156,33 @@ interface ExternalCredentialRecord {
 
 interface RemoteSiteSettingRecord {
   Id: string;
-  FullName: string;
+  SiteName?: string;
   EndpointUrl: string;
   IsActive: boolean;
+}
+
+/**
+ * Remote Site Settings through the Tooling API (the entity is RemoteProxy).
+ * Never select FullName or Metadata here: Salesforce only allows those when
+ * the query returns at most one row, so an org with two or more remote sites
+ * fails with MALFORMED_QUERY. SiteName carries the same name. If an org does
+ * not expose SiteName, the scan still reads the endpoints without it.
+ */
+export const REMOTE_SITE_SOQL = 'SELECT Id, SiteName, EndpointUrl, IsActive FROM RemoteSiteSetting';
+export const REMOTE_SITE_SOQL_NO_NAME = 'SELECT Id, EndpointUrl, IsActive FROM RemoteSiteSetting';
+
+function isInvalidField(err: unknown): boolean {
+  return err instanceof SalesforceApiError && /INVALID_FIELD/.test(err.body);
+}
+
+/** "https://api.example.com/v1" → "api.example.com"; falls back to the raw value. */
+function hostOf(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    return new URL(url).host || url;
+  } catch {
+    return url;
+  }
 }
 
 /**
@@ -388,14 +412,18 @@ function remoteSitesScanner(): Scanner {
     category: 'remote-sites',
     label: 'Remote Sites & External Data',
     async scan(client, emit) {
-      const res = await client.toolingQuery<RemoteSiteSettingRecord>(
-        'SELECT Id, FullName, EndpointUrl, IsActive FROM RemoteSiteSetting',
-      );
+      let res: QueryResult<RemoteSiteSettingRecord>;
+      try {
+        res = await client.toolingQuery<RemoteSiteSettingRecord>(REMOTE_SITE_SOQL);
+      } catch (err) {
+        if (!isInvalidField(err)) throw err;
+        res = await client.toolingQuery<RemoteSiteSettingRecord>(REMOTE_SITE_SOQL_NO_NAME);
+      }
       for (const r of res.records) {
         if (!r.IsActive) continue;
         emit({
           kind: 'remote-site',
-          name: r.FullName,
+          name: r.SiteName ?? hostOf(r.EndpointUrl) ?? r.Id,
           identifier: r.Id,
           endpointUrl: r.EndpointUrl,
         });

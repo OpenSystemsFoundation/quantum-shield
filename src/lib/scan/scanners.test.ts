@@ -8,6 +8,8 @@ import {
   ScannerSkipError,
   sessionTimeoutToMinutes,
   stripApexComments,
+  REMOTE_SITE_SOQL,
+  REMOTE_SITE_SOQL_NO_NAME,
   tenantSecretOrigin,
 } from './scanners.js';
 
@@ -312,5 +314,65 @@ describe('scanApexSource', () => {
     );
     expect(error).toBeUndefined();
     expect(assets.map((a) => a.location)).toEqual(['OrderSync.trigger:1']);
+  });
+});
+
+describe('Remote Site Settings', () => {
+  const sites = Array.from({ length: 8 }, (_, i) => ({
+    Id: `0rp${i}`,
+    SiteName: `Site_${i}`,
+    EndpointUrl: `https://api${i}.example.com/v1`,
+    IsActive: i !== 7,
+  }));
+
+  // Tooling API rule: FullName and Metadata may only be selected when the
+  // query returns at most one row. Mirror it so a regression fails here.
+  const toolingRules = (soql: string, rows: unknown[]): unknown[] | Error =>
+    /\b(FullName|Metadata)\b/.test(soql) && rows.length > 1
+      ? new SalesforceApiError(
+          'Salesforce API 400: MALFORMED_QUERY',
+          400,
+          `[{"message":"When retrieving results with Metadata or FullName fields, the query qualifications must specify no more than one row for retrieval. Result size: ${rows.length}","errorCode":"MALFORMED_QUERY"}]`,
+          'test',
+        )
+      : rows;
+
+  it('scans an org with many remote sites without selecting FullName or Metadata', async () => {
+    const queries: string[] = [];
+    const { assets, error } = await runCategory('remote-sites', (api, soql) => {
+      queries.push(soql);
+      expect(api).toBe('toolingQuery');
+      return toolingRules(soql, sites);
+    });
+    expect(error).toBeUndefined();
+    expect(queries).toEqual([REMOTE_SITE_SOQL]);
+    expect(queries[0]).not.toMatch(/\b(FullName|Metadata)\b/);
+    // Inactive sites are left out.
+    expect(assets.map((a) => [a.name, a.endpointUrl])).toEqual(
+      sites.filter((s) => s.IsActive).map((s) => [s.SiteName, s.EndpointUrl]),
+    );
+  });
+
+  it('falls back to the endpoint host when SiteName is not queryable', async () => {
+    const { assets, error } = await runCategory('remote-sites', (_api, soql) => {
+      if (soql === REMOTE_SITE_SOQL) {
+        return new SalesforceApiError(
+          'Salesforce API 400: INVALID_FIELD',
+          400,
+          `[{"message":"No such column 'SiteName' on entity 'RemoteProxy'.","errorCode":"INVALID_FIELD"}]`,
+          'test',
+        );
+      }
+      expect(soql).toBe(REMOTE_SITE_SOQL_NO_NAME);
+      return toolingRules(soql, sites.map(({ SiteName: _n, ...rest }) => rest));
+    });
+    expect(error).toBeUndefined();
+    expect(assets).toHaveLength(7);
+    expect(assets[0]).toMatchObject({ name: 'api0.example.com', identifier: '0rp0' });
+  });
+
+  it('still reports other query errors as a failure', async () => {
+    const { error } = await runCategory('remote-sites', () => new Error('network down'));
+    expect(error).toBeInstanceOf(Error);
   });
 });

@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Remote Site Settings scan failed on orgs with more than one remote site**
+  (`MALFORMED_QUERY`, category reported as FAILED and exit code 3). The
+  Tooling query selected `FullName`, which Salesforce only allows when the
+  query returns a single row. It now reads `SiteName` instead, and falls back
+  to the endpoint host as the name if `SiteName` is not queryable.
+- **Expired certificates are ranked Act now.** They had an *advisory* posture,
+  so the report listed them last under Plan while its own deadline summary
+  said they need action now. The posture is now *replace now*, which also
+  counts them in the "should be remediated now" headline.
+
 ### Changed — recommendations after the NSA advisory (December 2026)
 
 - **New source**: NSA *Immediate Actions to Push Toward Post-Quantum*
