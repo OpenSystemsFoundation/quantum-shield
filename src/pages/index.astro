@@ -16,6 +16,8 @@ const sampleCategories = sample.coverage
 const categoriesWithFindings = sample.coverage.filter((c) => c.id !== 'tls-probe' && c.findingCount > 0).length;
 
 const repo = 'https://github.com/OpenSystemsFoundation/quantum-shield';
+// NSA post-quantum advisory, December 2026. Official sources only.
+const nsaAdvisoryUrl = 'https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF';
 ---
 
 <Shell title="QuantumShield, free post-quantum readiness for Salesforce · OpenSF">
@@ -179,6 +181,9 @@ const repo = 'https://github.com/OpenSystemsFoundation/quantum-shield';
         <div class="section-head">
           <div class="eyebrow">Prioritised for your org</div>
           <h2>Fix first what would hurt most if it were read later.</h2>
+          <p>
+            In December 2026 the NSA told owners and vendors of US national security systems to immediately accelerate their move to post-quantum cryptography, and its <a href={nsaAdvisoryUrl} rel="noopener">advisory</a> starts with an inventory of the cryptography you depend on. For Salesforce, this is that inventory, ranked by what is at stake in your org.
+          </p>
         </div>
         <div class="landing-features">
           <article class="tile">
