@@ -779,7 +779,8 @@ export const GENERATED_RULE_DEFS = [
           "migrationPosture": "advisory",
           "effort": "medium",
           "hndlExposure": false,
-          "currentCrypto": "Third-party managed package; cryptographic internals not inspectable",
+          "fixOwner": "vendor",
+          "currentCrypto": "Managed package; its cryptographic internals cannot be inspected",
           "recommendedReplacement": "Request the vendor's cryptographic inventory and PQC migration statement. Track the package as a supply-chain exposure until the vendor publishes a roadmap for any RSA, ECC, or proprietary crypto that aligns with FIPS 203 and FIPS 204.",
           "rationale": "Managed packages are opaque to QuantumShield scanning. NIST SP 800-53 supply-chain controls and the NIST IR 8547 transition plan both call for dependent products and services to be included in migration planning when their cryptography is outside direct code review.",
           "citations": [

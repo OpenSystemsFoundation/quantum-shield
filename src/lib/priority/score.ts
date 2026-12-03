@@ -142,6 +142,19 @@ export function scoreFinding(
   if (classicallyWeak) {
     band = 'act-now';
     reason = 'Weak or non-compliant today, before any quantum computer exists.';
+  } else if (finding.fixOwner === 'vendor') {
+    // The package publisher's own cryptography: nothing for the customer to
+    // change, only a vendor roadmap to track.
+    band = 'monitor';
+    reason = 'Depends on the vendor’s own migration: track their post-quantum roadmap.';
+  } else if (finding.fixOwner === 'platform' && margin > -PLAN_WINDOW_YEARS) {
+    // Only Salesforce can remove the exposure, so it is never "act now" on
+    // its own; the customer's part is limiting what is sent, which is planning.
+    band = 'plan';
+    reason =
+      margin > 0
+        ? `Data recorded today would still need protecting ${margin} years after a quantum computer could read it, but only Salesforce can fix the key exchange: limit what is sent and track Salesforce’s post-quantum releases.`
+        : `Only ${round1(-margin)} years of slack before the ${assumptions.quantumYear} quantum date, and only Salesforce can fix the key exchange.`;
   } else if (margin > 0) {
     band = 'act-now';
     reason =
@@ -177,7 +190,8 @@ export interface PrioritizeInput {
 }
 
 /**
- * Scores and ranks every finding. Order: band; then the data at stake (most
+ * Scores and ranks every finding. Order: band; then findings that are weak
+ * today (fixable now, whatever the quantum date); then the data at stake (most
  * sensitive first, so plaintext or harvestable traffic carrying regulated
  * data leads); then margin (largest exposure first); then severity; then id
  * for stability. Returns a map keyed by finding id; inputs are not mutated.
@@ -188,9 +202,14 @@ export function prioritize(input: PrioritizeInput): Map<string, FindingPriority>
     f,
     p: scoreFinding(f, input.dataProfile, assumptions, input.scanDate, input.overrides),
   }));
+  // Within a band, what is weak today comes first: it can be fixed now and
+  // does not depend on any quantum timeline.
+  const weakToday = (f: Finding) =>
+    f.regulatoryStatus === 'already-non-compliant' || f.migrationPosture === 'replace-now' ? 0 : 1;
   scored.sort(
     (a, b) =>
       BAND_RANK[a.p.band] - BAND_RANK[b.p.band] ||
+      weakToday(a.f) - weakToday(b.f) ||
       TIER_RANK[a.p.dataTier] - TIER_RANK[b.p.dataTier] ||
       b.p.marginYears - a.p.marginYears ||
       SEVERITY_RANK[a.f.severity] - SEVERITY_RANK[b.f.severity] ||

@@ -231,7 +231,7 @@ export const LIVE_ORG_SCAN_SNAPSHOT = {
     },
     {
       "kind": "query",
-      "soql": "SELECT Id, DeveloperName, MasterLabel, RequestSignatureMethod FROM SamlSsoConfig",
+      "soql": "SELECT Id, DeveloperName, MasterLabel, RequestSignatureMethod, ValidationCert FROM SamlSsoConfig",
       "outcome": "success",
       "result": {
         "totalSize": 0,

@@ -6,6 +6,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed — ranking after a production-org scan
+
+- **Weak-today findings lead.** Within a band, findings that are weak or
+  non-compliant today (plain HTTP, expired certificates) now rank ahead of
+  harvest-now-decrypt-later exposure, since they can be fixed now.
+- **HTTPS callouts are at most Plan.** Only Salesforce can add post-quantum
+  key exchange to outbound callouts, so `R-CALLOUT-HNDL` findings carry
+  `fixOwner: platform` and are no longer ranked Act now. With a 2030 quantum
+  year and four years to fix, every HTTPS callout used to be Act now whatever
+  it carried. The margin and the reason still show the exposure.
+- **Managed packages are Monitor** (`fixOwner: vendor`), and no longer called
+  "third-party", since many are Salesforce's own.
+- **SAML SSO key size.** The scan reads `SamlSsoConfig.ValidationCert` (the
+  identity provider's certificate) and reports its algorithm and key size
+  instead of "RSA with an unknown key size". If the field is rejected, it
+  falls back to the previous query.
+
 ### Fixed
 
 - **Remote Site Settings scan failed on orgs with more than one remote site**

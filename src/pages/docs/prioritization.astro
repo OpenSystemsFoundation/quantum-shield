@@ -54,10 +54,16 @@ const exampleYears = a.quantumYear - 2026;
         read. The difference in years is the finding's <em>margin</em>.
       </p>
       <ul class="bands">
-        <li><span class="pill crit">Act now</span> The margin is positive, or the setting is weak or non-compliant today regardless of quantum computing (plaintext HTTP, MD5, hardcoded keys).</li>
+        <li><span class="pill crit">Act now</span> The margin is positive, or the setting is weak or non-compliant today regardless of quantum computing (plaintext HTTP, MD5, hardcoded keys, expired certificates). Weak-today findings are listed first.</li>
         <li><span class="pill med">Plan</span> Less than {PLAN_WINDOW_YEARS} years of slack: smaller than a typical budget and procurement cycle.</li>
         <li><span class="pill low">Monitor</span> Comfortable slack under the current assumptions.</li>
       </ul>
+      <p>
+        Two caps apply when the fix is not yours to make. HTTPS callouts are at most <em>Plan</em>: only Salesforce can
+        add post-quantum key exchange to outbound callouts, so your part is limiting what each integration sends.
+        Installed managed packages are <em>Monitor</em>: their cryptography belongs to the vendor, so you track the
+        vendor's roadmap. Anything weak today is still <em>Act now</em>.
+      </p>
       <p>
         Signatures and certificates are different: a recorded signature cannot be "decrypted later". For them only
         the fix time counts, because the replacement must be in place before forgery becomes possible.

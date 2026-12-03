@@ -27,7 +27,8 @@ cases:
       migrationPosture: advisory
       effort: medium
       hndlExposure: false
-      currentCrypto: Third-party managed package; cryptographic internals not inspectable
+      fixOwner: vendor
+      currentCrypto: Managed package; its cryptographic internals cannot be inspected
       recommendedReplacement: >-
         Request the vendor's cryptographic inventory and PQC migration statement. Track the package as a supply-chain exposure until the vendor publishes a roadmap for any RSA, ECC, or proprietary crypto that aligns with FIPS 203 and FIPS 204.
       rationale: >-

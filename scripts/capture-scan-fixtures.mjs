@@ -46,7 +46,7 @@ const QUERY_PLAN = [
   },
   {
     kind: 'query',
-    soql: 'SELECT Id, DeveloperName, MasterLabel, RequestSignatureMethod FROM SamlSsoConfig',
+    soql: 'SELECT Id, DeveloperName, MasterLabel, RequestSignatureMethod, ValidationCert FROM SamlSsoConfig',
   },
   {
     kind: 'query',

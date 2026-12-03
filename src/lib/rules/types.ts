@@ -2,6 +2,7 @@ import type {
   Citation,
   CryptoAsset,
   EffortLevel,
+  FixOwner,
   MigrationPosture,
   OverlayScope,
   RegulatoryStatus,
@@ -26,6 +27,7 @@ export interface RuleMatchResult {
   rationale: string;
   citations: Citation[];
   deadline?: string;
+  fixOwner?: FixOwner;
 }
 
 export interface Rule {
@@ -110,6 +112,7 @@ export interface RuleResultDefinition {
   rationale: string;
   citations: CitationKey[];
   deadline?: string;
+  fixOwner?: FixOwner;
 }
 
 export interface RuleCaseDefinition {

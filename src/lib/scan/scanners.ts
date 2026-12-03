@@ -1,5 +1,6 @@
 import type { Category, CryptoAsset } from '@lib/pdf';
 import { SalesforceApiError, type QueryResult, type ScanClient } from './sfClient.js';
+import { certificatePublicKey } from './x509.js';
 
 export interface Scanner {
   category: Category;
@@ -214,7 +215,13 @@ interface SamlSsoConfigRecord {
   DeveloperName: string;
   MasterLabel: string;
   RequestSignatureMethod?: string;
+  /** The identity provider's certificate (base64), which signs the assertions. */
+  ValidationCert?: string | null;
 }
+
+export const SAML_SOQL =
+  'SELECT Id, DeveloperName, MasterLabel, RequestSignatureMethod, ValidationCert FROM SamlSsoConfig';
+export const SAML_SOQL_NO_CERT = 'SELECT Id, DeveloperName, MasterLabel, RequestSignatureMethod FROM SamlSsoConfig';
 
 interface AuthProviderRecord {
   Id: string;
@@ -442,30 +449,41 @@ function ssoScanner(): Scanner {
       // SamlSsoConfig and AuthProvider are standard REST objects, not
       // Tooling objects — querying them through /tooling fails on real orgs.
       try {
-        const saml = await queryFirstAvailable<SamlSsoConfigRecord>(client, [
-          {
-            api: 'query',
-            soql: 'SELECT Id, DeveloperName, MasterLabel, RequestSignatureMethod FROM SamlSsoConfig',
-          },
-        ]);
+        let saml: QueryResult<SamlSsoConfigRecord> | null;
+        try {
+          saml = await queryFirstAvailable<SamlSsoConfigRecord>(client, [{ api: 'query', soql: SAML_SOQL }]);
+        } catch (err) {
+          // ValidationCert is documented on SamlSsoConfig; if an org or API
+          // version rejects it, read the configuration without it.
+          if (!isInvalidField(err)) throw err;
+          saml = await queryFirstAvailable<SamlSsoConfigRecord>(client, [{ api: 'query', soql: SAML_SOQL_NO_CERT }]);
+        }
         if (saml) {
           outcomes.ok();
           for (const r of saml.records) {
             const method = r.RequestSignatureMethod?.toUpperCase();
+            // The identity provider's certificate signs the assertions
+            // Salesforce trusts, so its key is the one that matters. When it
+            // is missing or unreadable, fall back to RequestSignatureMethod
+            // ('RSA-SHA1' / 'RSA-SHA256') with keySize undefined, so the
+            // "RSA with an unknown key size" rule case reports it instead of
+            // the asset passing silently.
+            const idpKey = r.ValidationCert ? certificatePublicKey(r.ValidationCert) : null;
+            const locationParts = [
+              idpKey
+                ? `Identity provider certificate: ${idpKey.curve ? `ECDSA ${idpKey.curve}` : `${idpKey.algorithm}-${idpKey.keySize}`}`
+                : undefined,
+              r.RequestSignatureMethod ? `SAML request signature method: ${r.RequestSignatureMethod}` : undefined,
+            ].filter(Boolean);
             emit({
               kind: 'saml-sso',
               name: r.MasterLabel ?? r.DeveloperName,
               identifier: r.Id,
-              // RequestSignatureMethod is real configuration ('RSA-SHA1' /
-              // 'RSA-SHA256'). The key size is not exposed here, so keySize
-              // stays undefined and the "RSA with an unknown key size" rule
-              // case reports it instead of the asset passing silently.
-              algorithm: method?.startsWith('RSA') ? 'RSA' : undefined,
+              algorithm: idpKey?.algorithm ?? (method?.startsWith('RSA') ? 'RSA' : undefined),
+              keySize: idpKey?.keySize,
               signatureHash: method?.includes('SHA1') ? 'SHA-1' : method ? 'SHA-256' : undefined,
               usage: 'signature',
-              location: r.RequestSignatureMethod
-                ? `SAML request signature method: ${r.RequestSignatureMethod}`
-                : undefined,
+              location: locationParts.length > 0 ? locationParts.join('; ') : undefined,
             });
           }
         } else {

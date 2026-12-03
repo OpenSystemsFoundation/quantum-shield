@@ -6,6 +6,8 @@ export type MigrationPosture =
   | 'prepare-2033'
   | 'advisory';
 
+export type FixOwner = 'customer' | 'platform' | 'vendor';
+
 export type RegulatoryStatus =
   | 'already-non-compliant'
   | 'deprecated-by-date'
@@ -121,6 +123,14 @@ export interface Finding {
   rationale: string;
   citations: Citation[];
   deadline?: string;
+  /**
+   * Who can actually remove the exposure. Absent means the customer.
+   * `platform`: only Salesforce can (e.g. post-quantum TLS on outbound
+   * callouts); the customer can only limit what is sent. `vendor`: a
+   * package publisher's own cryptography. Prioritisation never ranks these
+   * above Plan (platform) or Monitor (vendor) unless they are weak today.
+   */
+  fixOwner?: FixOwner;
   /**
    * Regulatory overlay frameworks this finding maps to (rule-declared).
    * Populated regardless of which overlays were enabled for the scan; the
