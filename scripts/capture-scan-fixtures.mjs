@@ -42,7 +42,7 @@ const QUERY_PLAN = [
   },
   {
     kind: 'toolingQuery',
-    soql: 'SELECT Id, FullName, EndpointUrl, IsActive FROM RemoteSiteSetting',
+    soql: 'SELECT Id, SiteName, EndpointUrl, IsActive FROM RemoteSiteSetting',
   },
   {
     kind: 'query',

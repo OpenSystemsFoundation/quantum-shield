@@ -111,7 +111,16 @@ describe('docs-backed rule catalog', () => {
       const finding = findSingle({ kind: 'certificate', name: 'old', identifier: `c-${expiresAt}`, expiresAt });
       expect(finding.title, expiresAt).toBe(`Certificate expired on ${expiresAt.slice(0, 10)}`);
       expect(finding.severity).toBe('high');
+      // An expired certificate is a problem today, not a post-quantum
+      // milestone: it must rank as "act now", not as a plan item.
+      expect(finding.migrationPosture).toBe('replace-now');
     }
+  });
+
+  it('keeps certificates that are still valid but expiring soon as advisories', () => {
+    const finding = findSingle({ kind: 'certificate', name: 'soon', identifier: 'c-soon', expiresAt: '2030-02-01T00:00:00.000Z' });
+    expect(finding.title).toMatch(/^Certificate expires in \d+ days$/);
+    expect(finding.migrationPosture).toBe('advisory');
   });
 
   it('uses the SP 800-131A 2013 date for sub-2048 RSA and SHA-1 signatures', () => {

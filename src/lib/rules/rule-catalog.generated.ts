@@ -421,7 +421,7 @@ export const GENERATED_RULE_DEFS = [
           "title": "Certificate expired on {{computed.expiresAtDate}}",
           "severity": "high",
           "regulatoryStatus": "advisory",
-          "migrationPosture": "advisory",
+          "migrationPosture": "replace-now",
           "effort": "low",
           "hndlExposure": false,
           "currentCrypto": "{{asset.algorithm ?? Unknown}}{{#if asset.keySize}}-{{asset.keySize}}{{/if}}; expires {{asset.expiresAt}}",

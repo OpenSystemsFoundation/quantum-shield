@@ -167,7 +167,7 @@ export const LIVE_ORG_SCAN_SNAPSHOT = {
     },
     {
       "kind": "toolingQuery",
-      "soql": "SELECT Id, FullName, EndpointUrl, IsActive FROM RemoteSiteSetting",
+      "soql": "SELECT Id, SiteName, EndpointUrl, IsActive FROM RemoteSiteSetting",
       "outcome": "success",
       "result": {
         "size": 5,
@@ -182,7 +182,7 @@ export const LIVE_ORG_SCAN_SNAPSHOT = {
               "url": "/services/data/v68.0/tooling/sobjects/RemoteProxy/0rpQJ000002SGlRYAW"
             },
             "Id": "0rpQJ000002SGlRYAW",
-            "FullName": "ApexDevNet",
+            "SiteName": "ApexDevNet",
             "EndpointUrl": "http://www.apexdevnet.com",
             "IsActive": true
           },
@@ -192,7 +192,7 @@ export const LIVE_ORG_SCAN_SNAPSHOT = {
               "url": "/services/data/v68.0/tooling/sobjects/RemoteProxy/0rpQJ000002TD8nYAG"
             },
             "Id": "0rpQJ000002TD8nYAG",
-            "FullName": "Internal_Reporting_HTTP",
+            "SiteName": "Internal_Reporting_HTTP",
             "EndpointUrl": "http://reporting.internal.example",
             "IsActive": true
           },
@@ -202,7 +202,7 @@ export const LIVE_ORG_SCAN_SNAPSHOT = {
               "url": "/services/data/v68.0/tooling/sobjects/RemoteProxy/0rpQJ000002TD8oYAG"
             },
             "Id": "0rpQJ000002TD8oYAG",
-            "FullName": "Legacy_Billing_HTTP",
+            "SiteName": "Legacy_Billing_HTTP",
             "EndpointUrl": "http://billing-legacy.internal.example",
             "IsActive": true
           },
@@ -212,7 +212,7 @@ export const LIVE_ORG_SCAN_SNAPSHOT = {
               "url": "/services/data/v68.0/tooling/sobjects/RemoteProxy/0rpQJ000002TD8pYAG"
             },
             "Id": "0rpQJ000002TD8pYAG",
-            "FullName": "Partner_API_HTTPS",
+            "SiteName": "Partner_API_HTTPS",
             "EndpointUrl": "https://api.partner.example",
             "IsActive": true
           },
@@ -222,7 +222,7 @@ export const LIVE_ORG_SCAN_SNAPSHOT = {
               "url": "/services/data/v68.0/tooling/sobjects/RemoteProxy/0rpQJ000002TD8qYAG"
             },
             "Id": "0rpQJ000002TD8qYAG",
-            "FullName": "US_Federal_Reporting_HTTP",
+            "SiteName": "US_Federal_Reporting_HTTP",
             "EndpointUrl": "http://reporting.federal-legacy.us.example",
             "IsActive": true
           }

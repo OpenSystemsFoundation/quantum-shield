@@ -24,7 +24,7 @@ cases:
       title: Certificate expired on {{computed.expiresAtDate}}
       severity: high
       regulatoryStatus: advisory
-      migrationPosture: advisory
+      migrationPosture: replace-now
       effort: low
       hndlExposure: false
       currentCrypto: '{{asset.algorithm ?? Unknown}}{{#if asset.keySize}}-{{asset.keySize}}{{/if}}; expires {{asset.expiresAt}}'
