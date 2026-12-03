@@ -33,12 +33,13 @@ cases:
       hndlExposure: true
       currentCrypto: RSA-{{asset.keySize}}{{#if asset.signatureHash}} with {{asset.signatureHash}}{{/if}}
       recommendedReplacement: >-
-        Plan migration at the next major rotation window. For signing uses, target ML-DSA (FIPS 204); for key-establishment uses, target ML-KEM (FIPS 203). Where partner ecosystems are not yet ready, deploy hybrid certificates or dual-stack handshakes during the transition.
+        At the next rotation, replace the key with a 4096-bit one (Salesforce-generated certificates offer 2048 and 4096 bits): RSA of at least 3072 bits is the interim the December 2026 NSA advisory points to while post-quantum algorithms are not available. Then plan the post-quantum migration: ML-DSA (FIPS 204) for signing, ML-KEM (FIPS 203) for key establishment, with hybrid certificates or dual-stack handshakes where partner ecosystems are not yet ready.
       rationale: >-
-        RSA-{{asset.keySize}} remains approved today. NIST IR 8547 deprecates all quantum-vulnerable signature and key-establishment algorithms after 2030 and disallows them under NIST standards after 2035, whatever the key size; NSA CNSA 2.0 sets earlier dates for US national security systems only. Inventory the asset now so partner dependencies and certificate chains are ready before the 2030 deprecation.
+        RSA-{{asset.keySize}} remains approved today. NIST IR 8547 deprecates all quantum-vulnerable signature and key-establishment algorithms after 2030 and disallows them under NIST standards after 2035, whatever the key size; NSA CNSA 2.0 sets earlier dates for US national security systems only, and the December 2026 NSA advisory asks them to accelerate. RSA was not singled out by that advisory, but 2048 bits is below the interim size it points to. Inventory the asset now so partner dependencies and certificate chains are ready before the 2030 deprecation.
       citations:
         - NIST_IR_8547
         - NSA_CNSA_2_0
+        - NSA_PQC_ADVISORY_2026
         - NIST_FIPS_203
         - NIST_FIPS_204
       deadline: '2030-12-31'

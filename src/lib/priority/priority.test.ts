@@ -66,8 +66,19 @@ describe('classification mapping', () => {
 });
 
 describe('scoreFinding (shelf life + migration vs years to quantum)', () => {
+  // The arithmetic below is worked at a 2033 quantum year; the default is checked separately.
+  const AT_2033 = { ...DEFAULT_ASSUMPTIONS, quantumYear: 2033 };
+
+  it('defaults to a 2030 quantum year', () => {
+    expect(DEFAULT_ASSUMPTIONS.quantumYear).toBe(2030);
+    const p = scoreFinding(finding({ asset: callout('a'), effort: 'medium' }), profile('internal'), DEFAULT_ASSUMPTIONS, SCAN_DATE);
+    // 3 + 2 − (2030 − 2026) = 1: plan at 2033, act now at 2030
+    expect(p.yearsToQuantum).toBe(4);
+    expect(p.band).toBe('act-now');
+  });
+
   it('flags a harvestable callout carrying long-lived data as act-now', () => {
-    const p = scoreFinding(finding({ asset: callout('a'), effort: 'high' }), profile('regulated'), DEFAULT_ASSUMPTIONS, SCAN_DATE);
+    const p = scoreFinding(finding({ asset: callout('a'), effort: 'high' }), profile('regulated'), AT_2033, SCAN_DATE);
     // 25 + 4 − (2033 − 2026) = 22
     expect(p.shelfLifeYears).toBe(25);
     expect(p.migrationYears).toBe(4);
@@ -78,14 +89,14 @@ describe('scoreFinding (shelf life + migration vs years to quantum)', () => {
   });
 
   it('gives the same callout slack when it only carries short-lived data', () => {
-    const p = scoreFinding(finding({ asset: callout('a'), effort: 'low' }), profile('ephemeral'), DEFAULT_ASSUMPTIONS, SCAN_DATE);
+    const p = scoreFinding(finding({ asset: callout('a'), effort: 'low' }), profile('ephemeral'), AT_2033, SCAN_DATE);
     // 0 + 1 − 7 = −6
     expect(p.marginYears).toBe(-6);
     expect(p.band).toBe('monitor');
   });
 
   it('uses plan when the slack is under three years', () => {
-    const p = scoreFinding(finding({ asset: callout('a'), effort: 'medium' }), profile('internal'), DEFAULT_ASSUMPTIONS, SCAN_DATE);
+    const p = scoreFinding(finding({ asset: callout('a'), effort: 'medium' }), profile('internal'), AT_2033, SCAN_DATE);
     // 3 + 2 − 7 = −2
     expect(p.band).toBe('plan');
   });
@@ -96,7 +107,7 @@ describe('scoreFinding (shelf life + migration vs years to quantum)', () => {
       hndlExposure: false,
       effort: 'medium',
     });
-    const p = scoreFinding(sig, profile('regulated'), DEFAULT_ASSUMPTIONS, SCAN_DATE);
+    const p = scoreFinding(sig, profile('regulated'), AT_2033, SCAN_DATE);
     expect(p.dataTier).toBe('none');
     expect(p.shelfLifeYears).toBe(0);
     expect(p.marginYears).toBe(-5);

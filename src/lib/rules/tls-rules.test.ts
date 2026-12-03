@@ -68,13 +68,27 @@ describe('tls probe rules', () => {
 
   it('flags TLS 1.3 without a hybrid KEM at medium severity', () => {
     const findings = evaluate(
-      probedAsset({ tlsVersion: 'TLSv1.3', kexGroup: 'X25519', hybridKem: false }),
+      probedAsset({ tlsVersion: 'TLSv1.3', kexGroup: 'secp384r1', hybridKem: false }),
       tlsProbeRules(),
       ctx,
     );
     expect(findings).toHaveLength(1);
     expect(findings[0].severity).toBe('medium');
     expect(findings[0].regulatoryStatus).toBe('advisory');
+  });
+
+  it('raises TLS 1.3 without a hybrid KEM to high on a 256-bit curve and cites the NSA advisory', () => {
+    for (const kexGroup of ['X25519', 'prime256v1', 'P-256']) {
+      const findings = evaluate(
+        probedAsset({ tlsVersion: 'TLSv1.3', kexGroup, hybridKem: false }),
+        tlsProbeRules(),
+        ctx,
+      );
+      expect(findings, kexGroup).toHaveLength(1);
+      expect(findings[0].severity, kexGroup).toBe('high');
+      expect(findings[0].rationale).toContain('not a confirmed break');
+      expect(findings[0].citations.map((c) => c.sourceId)).toContain('NSA-PQC-ADVISORY-2026-12');
+    }
   });
 
   it('reports TLS 1.0 and 1.1 as obsolete (critical), not as a 2030 migration item', () => {

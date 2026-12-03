@@ -127,7 +127,7 @@ Finding fields worth explaining to the user:
   reason take precedence over raw severity in what you tell the user to fix
   first; `summary.priorityCounts` gives the totals per band. If `qshield help
   scan` lists `--quantum-year <YYYY>`, it changes the assumed year a
-  cryptographically relevant quantum computer exists (default 2033).
+  cryptographically relevant quantum computer exists (default 2030).
 
 ## 6. Report back
 

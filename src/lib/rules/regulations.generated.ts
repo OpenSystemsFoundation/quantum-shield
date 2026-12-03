@@ -176,6 +176,13 @@ export const GENERATED_CITATIONS = {
     "documentVersion": "2022-09",
     "retrievalUrl": "https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/1/CSI_CNSA_2.0_FAQ_.PDF"
   },
+  "NSA_PQC_ADVISORY_2026": {
+    "sourceId": "NSA-PQC-ADVISORY-2026-12",
+    "title": "Immediate Actions to Push Toward Post-Quantum",
+    "jurisdiction": "US",
+    "documentVersion": "2026-12",
+    "retrievalUrl": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF"
+  },
   "FTC_SAFEGUARDS": {
     "sourceId": "FTC-Safeguards-Rule",
     "title": "FTC Safeguards Rule - Standards for Safeguarding Customer Information",
@@ -344,6 +351,11 @@ export const GENERATED_SOURCE_VERSIONS = [
     "sourceId": "NSA-CNSA-2.0",
     "documentVersion": "2022-09",
     "retrievedAt": "2026-04-21"
+  },
+  {
+    "sourceId": "NSA-PQC-ADVISORY-2026-12",
+    "documentVersion": "2026-12",
+    "retrievedAt": "2026-12-03"
   },
   {
     "sourceId": "FTC-Safeguards-Rule",

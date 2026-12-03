@@ -27,7 +27,7 @@ describe('mock scan fixtures', () => {
     // finding is ranked, most urgent first.
     expect(report.coverage.find((c) => c.id === 'data-profile')?.status).toBe('scanned');
     expect(report.dataProfile?.entries.some((e) => e.sources.includes('classification'))).toBe(true);
-    expect(report.riskAssumptions?.quantumYear).toBe(2033);
+    expect(report.riskAssumptions?.quantumYear).toBe(2030);
     expect(report.findings.map((f) => f.priority?.rank)).toEqual(report.findings.map((_, i) => i + 1));
     const counts = report.summary.priorityCounts!;
     expect(counts['act-now'] + counts.plan + counts.monitor).toBe(report.findings.length);

@@ -33,6 +33,20 @@ export function isStaticRsaKeyExchange(cipher: string | undefined): boolean {
   return true;
 }
 
+/**
+ * Classical 256-bit elliptic-curve key-exchange groups. After the December
+ * 2026 NSA advisory these are treated as possibly weaker than assumed against
+ * classical attack (an inference from public analysis, not a confirmed break).
+ */
+const CLASSICAL_256_BIT_GROUPS = /^(x25519|p-?256|secp256r1|prime256v1)$/i;
+
+export function isClassical256BitGroup(group: string | undefined): boolean {
+  return !!group && CLASSICAL_256_BIT_GROUPS.test(group.trim());
+}
+
+const NSA_ADVISORY_NOTE =
+  'In December 2026 the NSA told US national security systems to accelerate the move to post-quantum key exchange after frontier AI companies disclosed discoveries affecting some cryptography in use today. Public analysis reads it as a sign that 256-bit curves such as X25519 and P-256 may be weaker than assumed against classical attack; that is an inference, not a confirmed break.';
+
 function staticRsaKexRule(): Rule {
   return {
     id: 'R-TLS-RSA-KEX',
@@ -110,8 +124,8 @@ function tlsVersionRule(): Rule {
         recommendedReplacement:
           'Require TLS 1.3 on the endpoint and negotiate a hybrid KEM such as X25519MLKEM768 or SecP256r1MLKEM768. Upgrade the upstream server (or put a TLS 1.3-terminating reverse proxy in front of it) and disable TLS 1.2 for outbound callouts where the partner supports it.',
         rationale:
-          `TLS 1.2 key establishment relies on classical ECDHE / RSA which Shor's algorithm breaks outright once a cryptographically relevant quantum computer exists. Salesforce callouts to this endpoint are candidates for store-now-decrypt-later harvesting. ${PROBE_VANTAGE_NOTE}`,
-        citations: cite('ENISA_PQC_2024', 'NCSC_NL_PQC', 'NIST_FIPS_203', 'NIST_SP_800_52', 'NIS_CG_PQC_ROADMAP', 'SALESFORCE_PQC_2026'),
+          `TLS 1.2 key establishment relies on classical ECDHE / RSA which Shor's algorithm breaks outright once a cryptographically relevant quantum computer exists. Salesforce callouts to this endpoint are candidates for store-now-decrypt-later harvesting. ${NSA_ADVISORY_NOTE} ${PROBE_VANTAGE_NOTE}`,
+        citations: cite('ENISA_PQC_2024', 'NCSC_NL_PQC', 'NIST_FIPS_203', 'NIST_SP_800_52', 'NIS_CG_PQC_ROADMAP', 'SALESFORCE_PQC_2026', 'NSA_PQC_ADVISORY_2026'),
         deadline: '2030-12-31',
       };
     },
@@ -133,19 +147,20 @@ function hybridKemRule(): Rule {
       // finding would state a fact about the server that is actually a
       // limitation of the client.
       if (asset.hybridKem !== false) return null;
+      const weakCurve = isClassical256BitGroup(asset.kexGroup);
       return {
         title: `TLS 1.3 without hybrid KEM — still exposed to harvest-now-decrypt-later`,
-        severity: 'medium',
+        severity: weakCurve ? 'high' : 'medium',
         regulatoryStatus: 'advisory',
         migrationPosture: 'plan-2030',
         effort: 'medium',
         hndlExposure: true,
         currentCrypto: `TLS 1.3 · ${asset.kexGroup ?? 'classical ECDHE'}`,
         recommendedReplacement:
-          'Enable hybrid key exchange on the endpoint. For Dutch/EU environments the NCSC-NL factsheet explicitly recommends hybrids (classical + ML-KEM) during the transition period; US CNSA 2.0 aligns on the same target.',
+          'Enable hybrid key exchange on the endpoint (X25519MLKEM768) now rather than at the 2030 deadline. For Dutch/EU environments the NCSC-NL factsheet explicitly recommends hybrids (classical + ML-KEM) during the transition period; US CNSA 2.0 aligns on the same target, and the December 2026 NSA advisory asks for it to happen faster.',
         rationale:
-          `Even on TLS 1.3, a purely classical ECDHE handshake is vulnerable to Shor's once a CRQC exists. Negotiating a hybrid KEM such as X25519MLKEM768 adds post-quantum key establishment without breaking interop with classical peers. ${PROBE_VANTAGE_NOTE}`,
-        citations: cite('NCSC_NL_PQC', 'ENISA_PQC_2024', 'NIST_FIPS_203', 'NIS_CG_PQC_ROADMAP'),
+          `Even on TLS 1.3, a purely classical ECDHE handshake is vulnerable to Shor's once a CRQC exists. Negotiating a hybrid KEM such as X25519MLKEM768 adds post-quantum key establishment without breaking interop with classical peers. ${weakCurve ? `${NSA_ADVISORY_NOTE} ` : ''}${PROBE_VANTAGE_NOTE}`,
+        citations: cite('NCSC_NL_PQC', 'ENISA_PQC_2024', 'NIST_FIPS_203', 'NIS_CG_PQC_ROADMAP', 'NSA_PQC_ADVISORY_2026'),
         deadline: '2030-12-31',
       };
     },
