@@ -16,6 +16,9 @@ const sampleCategories = sample.coverage
 const categoriesWithFindings = sample.coverage.filter((c) => c.id !== 'tls-probe' && c.findingCount > 0).length;
 
 const repo = 'https://github.com/OpenSystemsFoundation/quantum-shield';
+// NSA post-quantum advisory, December 2026. Official sources only.
+const nsaReleaseUrl = 'https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/';
+const nsaAdvisoryUrl = 'https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF';
 ---
 
 <Shell title="QuantumShield, free post-quantum readiness for Salesforce · OpenSF">
@@ -109,6 +112,25 @@ const repo = 'https://github.com/OpenSystemsFoundation/quantum-shield';
             <div style="margin-top:14px;font-size:12.5px;font-weight:600;color:var(--primary);">Open the sample report →</div>
           </div>
         </a>
+      </div>
+    </section>
+
+    <section class="nsa-advisory" aria-labelledby="nsa-advisory-title">
+      <div class="container">
+        <div class="nsa-advisory-inner">
+          <div>
+            <div class="eyebrow">NSA advisory · December 2026</div>
+            <h2 id="nsa-advisory-title">The NSA says accelerate the move to post-quantum now.</h2>
+            <p>
+              The NSA has told owners, operators and vendors of US national security systems to immediately accelerate their transition to post-quantum cryptography, citing recent discoveries disclosed by frontier AI companies alongside the quantum threat. Its first action is to inventory your cryptographic dependencies. For Salesforce, that is a QuantumShield scan.
+            </p>
+          </div>
+          <div class="nsa-advisory-links">
+            <a class="qs-btn qs-btn-primary" href="/install#cli">Start your inventory</a>
+            <a class="qs-btn" href={nsaAdvisoryUrl} rel="noopener">Read the advisory (PDF)</a>
+            <a class="qs-btn qs-btn-ghost" href={nsaReleaseUrl} rel="noopener">NSA press release</a>
+          </div>
+        </div>
       </div>
     </section>
 
