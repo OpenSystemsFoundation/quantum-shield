@@ -24,6 +24,7 @@ export type {
   OrgIdentity,
   OverlayScope,
   RegulatoryStatus,
+  FixOwner,
   Report,
   ReportGenerator,
   Severity,

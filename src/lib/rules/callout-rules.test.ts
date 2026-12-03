@@ -14,6 +14,8 @@ describe('R-CALLOUT-HNDL', () => {
     expect(f.id).toBe('R-CALLOUT-HNDL:named-credential:p');
     expect(f.hndlExposure).toBe(true);
     expect(f.title).toContain('https://api.partner.example');
+    // Only Salesforce can add post-quantum key exchange to outbound callouts.
+    expect(f.fixOwner).toBe('platform');
   });
 
   it('leaves plaintext HTTP, probed endpoints and unrelated assets to other rules', () => {

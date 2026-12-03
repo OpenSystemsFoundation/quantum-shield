@@ -53,6 +53,7 @@ export function evaluate(
       rationale: match.rationale,
       citations: match.citations,
       deadline: match.deadline,
+      ...(match.fixOwner && match.fixOwner !== 'customer' ? { fixOwner: match.fixOwner } : {}),
       ...(rule.overlays && rule.overlays.length > 0 ? { overlayIds: [...rule.overlays] } : {}),
     });
   }

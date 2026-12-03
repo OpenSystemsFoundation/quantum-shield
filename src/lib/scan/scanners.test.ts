@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CryptoAsset } from '@lib/pdf';
+import { P256_CERT, RSA_2048_CERT } from './fixtures/testCertificates.js';
 import { SalesforceApiError, type QueryResult, type ScanClient } from './sfClient.js';
 import {
   allScanners,
@@ -10,6 +11,8 @@ import {
   stripApexComments,
   REMOTE_SITE_SOQL,
   REMOTE_SITE_SOQL_NO_NAME,
+  SAML_SOQL,
+  SAML_SOQL_NO_CERT,
   tenantSecretOrigin,
 } from './scanners.js';
 
@@ -374,5 +377,61 @@ describe('Remote Site Settings', () => {
   it('still reports other query errors as a failure', async () => {
     const { error } = await runCategory('remote-sites', () => new Error('network down'));
     expect(error).toBeInstanceOf(Error);
+  });
+});
+
+describe('SAML SSO key size', () => {
+  const saml = (ValidationCert?: string) => ({
+    Id: '0LE1',
+    DeveloperName: 'Google',
+    MasterLabel: 'Google SSO',
+    RequestSignatureMethod: 'RSA-SHA256',
+    ...(ValidationCert !== undefined ? { ValidationCert } : {}),
+  });
+  const handler =
+    (record: unknown, rejectCertField = false) =>
+    (_api: 'query' | 'toolingQuery', soql: string) => {
+      if (objectOf(soql) === 'AuthProvider') return [];
+      if (rejectCertField && soql === SAML_SOQL) {
+        return new SalesforceApiError(
+          'Salesforce API 400: INVALID_FIELD',
+          400,
+          `[{"message":"No such column 'ValidationCert' on entity 'SamlSsoConfig'.","errorCode":"INVALID_FIELD"}]`,
+          'test',
+        );
+      }
+      return [record];
+    };
+
+  it('reads the key size from the identity provider certificate', async () => {
+    const { assets, error } = await runCategory('sso', handler(saml(RSA_2048_CERT)));
+    expect(error).toBeUndefined();
+    expect(assets[0]).toMatchObject({ algorithm: 'RSA', keySize: 2048, signatureHash: 'SHA-256' });
+    expect(assets[0].location).toContain('Identity provider certificate: RSA-2048');
+  });
+
+  it('reports an EC identity provider key as ECDSA with its curve size', async () => {
+    const { assets } = await runCategory('sso', handler(saml(P256_CERT)));
+    expect(assets[0]).toMatchObject({ algorithm: 'ECDSA', keySize: 256 });
+    expect(assets[0].location).toContain('ECDSA P-256');
+  });
+
+  it('keeps the key size unknown when the certificate is missing or unreadable', async () => {
+    for (const cert of [undefined, 'garbage']) {
+      const { assets } = await runCategory('sso', handler(saml(cert)));
+      expect(assets[0]).toMatchObject({ algorithm: 'RSA' });
+      expect(assets[0].keySize).toBeUndefined();
+    }
+  });
+
+  it('falls back to the query without ValidationCert if the field is rejected', async () => {
+    const seen: string[] = [];
+    const { assets, error } = await runCategory('sso', (api, soql) => {
+      seen.push(soql);
+      return handler(saml(), true)(api, soql);
+    });
+    expect(error).toBeUndefined();
+    expect(seen).toContain(SAML_SOQL_NO_CERT);
+    expect(assets).toHaveLength(1);
   });
 });

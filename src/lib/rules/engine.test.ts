@@ -117,6 +117,12 @@ describe('docs-backed rule catalog', () => {
     }
   });
 
+  it('marks installed packages as vendor-owned', () => {
+    const finding = findSingle({ kind: 'installed-package', name: 'Pkg', identifier: 'pkg' });
+    expect(finding.fixOwner).toBe('vendor');
+    expect(finding.currentCrypto).not.toMatch(/third-party/i);
+  });
+
   it('keeps certificates that are still valid but expiring soon as advisories', () => {
     const finding = findSingle({ kind: 'certificate', name: 'soon', identifier: 'c-soon', expiresAt: '2030-02-01T00:00:00.000Z' });
     expect(finding.title).toMatch(/^Certificate expires in \d+ days$/);

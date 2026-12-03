@@ -138,7 +138,7 @@ describe('scoreFinding (shelf life + migration vs years to quantum)', () => {
 });
 
 describe('prioritize', () => {
-  it('ranks by band, then data at stake, then margin', () => {
+  it('ranks by band, then weak-today, then data at stake, then margin', () => {
     const findings = [
       finding({ asset: callout('low'), effort: 'low' }),
       finding({ asset: callout('regulated'), effort: 'high' }),
@@ -151,7 +151,58 @@ describe('prioritize', () => {
       overrides: { 'named-credential:low': 'ephemeral', 'named-credential:regulated': 'regulated' },
     });
     const order = [...map.entries()].sort((a, b) => a[1].rank - b[1].rank).map(([id]) => id.split(':')[2]);
-    expect(order).toEqual(['regulated', 'plain', 'low']);
+    // Plaintext is readable today, so it leads even regulated HNDL traffic.
+    expect(order).toEqual(['plain', 'regulated', 'low']);
+  });
+
+  it('never ranks a platform-owned fix above Plan unless it is weak today', () => {
+    const platform = finding({ asset: callout('sf'), effort: 'high', fixOwner: 'platform' });
+    const own = finding({ asset: callout('own'), effort: 'high' });
+    const map = prioritize({ findings: [platform, own], dataProfile: profile('personal'), scanDate: SCAN_DATE });
+    expect(map.get(own.id)?.band).toBe('act-now');
+    const p = map.get(platform.id)!;
+    expect(p.band).toBe('plan');
+    expect(p.marginYears).toBeGreaterThan(0);
+    expect(p.reason).toContain('only Salesforce can fix');
+    // Far enough out, it still drops to Monitor like anything else.
+    const late = prioritize({
+      findings: [platform],
+      dataProfile: profile('ephemeral'),
+      scanDate: SCAN_DATE,
+      assumptions: { ...DEFAULT_ASSUMPTIONS, quantumYear: 2045 },
+    });
+    expect(late.get(platform.id)?.band).toBe('monitor');
+  });
+
+  it('ranks vendor-owned advisories as Monitor', () => {
+    const pkg = finding({
+      asset: { kind: 'installed-package', name: 'Pkg', identifier: 'pkg' },
+      hndlExposure: false,
+      migrationPosture: 'advisory',
+      regulatoryStatus: 'advisory',
+      fixOwner: 'vendor',
+    });
+    const p = prioritize({ findings: [pkg], scanDate: SCAN_DATE }).get(pkg.id)!;
+    expect(p.band).toBe('monitor');
+  });
+
+  it('puts weak-today findings first: plain HTTP and expired certificates ahead of platform callouts', () => {
+    const findings = [
+      ...['a', 'b', 'c'].map((id) => finding({ asset: callout(id), effort: 'high', fixOwner: 'platform' })),
+      finding({ asset: callout('http'), hndlExposure: false, migrationPosture: 'replace-now', effort: 'low' }),
+      finding({
+        asset: { kind: 'certificate', name: 'expired', identifier: 'cert' },
+        hndlExposure: false,
+        regulatoryStatus: 'advisory',
+        migrationPosture: 'replace-now',
+        effort: 'low',
+      }),
+    ];
+    const map = prioritize({ findings, dataProfile: profile('personal'), scanDate: SCAN_DATE });
+    const order = [...map.entries()].sort((a, b) => a[1].rank - b[1].rank).map(([id, p]) => [id.split(':')[2], p.band]);
+    expect(order.slice(0, 2).map(([, band]) => band)).toEqual(['act-now', 'act-now']);
+    expect(order.slice(0, 2).map(([id]) => id).sort()).toEqual(['cert', 'http']);
+    expect(order.slice(2).every(([, band]) => band === 'plan')).toBe(true);
   });
 
   it('moves findings between bands when the quantum year changes', () => {

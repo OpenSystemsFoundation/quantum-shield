@@ -169,6 +169,7 @@ function validateResult(ruleId, result, index) {
   assert(RESULT_EFFORTS.has(result.effort), `${ruleId} case ${index + 1} uses unsupported effort ${String(result.effort)}`);
   assert(typeof result.hndlExposure === 'boolean', `${ruleId} case ${index + 1} must set hndlExposure`);
   assert(Array.isArray(result.citations) && result.citations.length > 0, `${ruleId} case ${index + 1} must declare citations`);
+  assert(result.fixOwner === undefined || ['customer', 'platform', 'vendor'].includes(result.fixOwner), `${ruleId} case ${index + 1} uses unsupported fixOwner ${String(result.fixOwner)}`);
 }
 
 function validateRuleDocs(docs) {

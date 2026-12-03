@@ -219,6 +219,7 @@ function materialiseResult(asset: CryptoAsset, state: MatchState, result: RuleCa
     rationale: renderTemplate(result.rationale, context),
     citations: cite(...result.citations),
     ...(result.deadline ? { deadline: renderTemplate(result.deadline, context) } : {}),
+    ...(result.fixOwner ? { fixOwner: result.fixOwner } : {}),
   };
 }
 
