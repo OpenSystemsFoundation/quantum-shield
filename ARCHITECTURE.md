@@ -206,6 +206,7 @@ Every finding in the report cites at least one primary source below. The rules e
 - **NIST SP 800-57 Part 1 — Recommendation for Key Management.** Key length recommendations, crypto period guidance. Used for key-rotation findings.
 - **NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA).** The approved replacements. Cited in every migration recommendation.
 - **NSA CNSA 2.0 — Commercial National Security Algorithm Suite 2.0.** Binding deadlines for US federal and defense. Pre-2027 prepare, 2027 start deploying PQC, 2030 deprecate classical, 2033 prohibit. These dates bind US national security systems only; findings use the NIST IR 8547 dates (2030 / 2035) and cite CNSA 2.0 as the stricter benchmark.
+- **NSA — Immediate Actions to Push Toward Post-Quantum** (December 2026). Tells US national security systems to accelerate the PQC transition now, after frontier AI companies disclosed discoveries affecting some cryptography in use; points to RSA-3072+ or P-384 as the interim. It changes no published date. Public analysis reads it as a sign that 256-bit elliptic curves (P-256, X25519, Ed25519) may be weaker than assumed against classical attack. That is an inference, not a confirmed break, so findings that rely on it say so: 256-bit ECC keys and Apex `ECDSA-SHA256` are ranked *replace now*, and TLS 1.3 endpoints on classical X25519/P-256 without a hybrid KEM are raised to high.
 
 **Europe — secondary, enabled per org**
 
@@ -230,7 +231,8 @@ Each finding includes the specific replacement algorithm and its source document
 
 - **RSA (any key size) signing** → **ML-DSA (FIPS 204)** for general-purpose signatures; **SLH-DSA (FIPS 205)** when stateless hash-based assurance is preferred. NIST IR 8547 deprecates classical signatures after 2030 and disallows them after 2035 (CNSA 2.0, for national security systems: 2033).
 - **RSA key transport / ECDH key exchange** → **ML-KEM (FIPS 203)**. HQC added in 2025 as a second-source KEM; still in draft standardization as of the current cutoff. Same 2030 / 2035 timeline.
-- **ECDSA signing** → **ML-DSA** or **SLH-DSA**. Same timeline.
+- **ECDSA signing** → **ML-DSA** or **SLH-DSA**. Same timeline, except keys on 256-bit curves: replace now with P-384 or RSA-3072+ as the interim (NSA advisory, December 2026).
+- **RSA-2048** → rotate to RSA-4096 (Salesforce offers 2048 and 4096) as the interim at the next rotation, then ML-DSA / ML-KEM.
 - **AES-128 / AES-192** → **AES-256** only where a CNSA 2.0 style profile applies. NIST keeps AES-128 approved with no retirement date and rates it PQC category 1, so this is a low-severity advisory with no deadline and no HNDL flag.
 - **SHA-1** → **SHA-256 or SHA-3**. For digital signatures it is already disallowed (SP 800-131A, since 2013): "existing non-compliance". As a bare digest or in HMAC it is deprecated, with retirement at the end of 2030: high severity, not critical.
 - **MD5** → **SHA-256 or SHA-3**. Never NIST-approved; critical.

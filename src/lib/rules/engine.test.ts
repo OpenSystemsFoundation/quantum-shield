@@ -172,6 +172,34 @@ describe('docs-backed rule catalog', () => {
     expect(finding.hndlExposure).toBe(false);
   });
 
+  it('ranks 256-bit ECC for replacement now and larger curves for 2030', () => {
+    const ecc = (keySize?: number) =>
+      findSingle({
+        kind: 'saml-sso',
+        name: 'IdP',
+        identifier: `idp-${keySize ?? 'unknown'}`,
+        algorithm: 'ECDSA',
+        ...(keySize ? { keySize } : {}),
+      });
+    const p256 = ecc(256);
+    expect([p256.severity, p256.migrationPosture]).toEqual(['high', 'replace-now']);
+    expect(p256.citations.map((c) => c.sourceId)).toContain('NSA-PQC-ADVISORY-2026-12');
+    expect(p256.recommendedReplacement).toContain('P-384');
+    const p384 = ecc(384);
+    expect([p384.severity, p384.migrationPosture]).toEqual(['medium', 'plan-2030']);
+    const unknown = ecc();
+    expect(unknown.migrationPosture).toBe('plan-2030');
+  });
+
+  it('asks Apex ECDSA-SHA256 callers to check for a 256-bit curve, other ECDSA calls stay on the 2030 plan', () => {
+    const apex = (algorithm: string) =>
+      findSingle({ kind: 'apex-call', name: 'S.cls', identifier: `s:1:${algorithm}`, algorithm, usage: 'signature' });
+    const p256 = apex('ECDSA-SHA256');
+    expect([p256.severity, p256.migrationPosture]).toEqual(['high', 'replace-now']);
+    const sha384 = apex('ECDSA-SHA384');
+    expect([sha384.severity, sha384.migrationPosture]).toEqual(['high', 'plan-2030']);
+  });
+
   it('does not match ECDSA inside a TLS cipher-suite name', () => {
     const findings = evaluate(
       {

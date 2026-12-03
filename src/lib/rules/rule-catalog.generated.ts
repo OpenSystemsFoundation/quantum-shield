@@ -90,11 +90,12 @@ export const GENERATED_RULE_DEFS = [
           "effort": "medium",
           "hndlExposure": true,
           "currentCrypto": "RSA-{{asset.keySize}}{{#if asset.signatureHash}} with {{asset.signatureHash}}{{/if}}",
-          "recommendedReplacement": "Plan migration at the next major rotation window. For signing uses, target ML-DSA (FIPS 204); for key-establishment uses, target ML-KEM (FIPS 203). Where partner ecosystems are not yet ready, deploy hybrid certificates or dual-stack handshakes during the transition.",
-          "rationale": "RSA-{{asset.keySize}} remains approved today. NIST IR 8547 deprecates all quantum-vulnerable signature and key-establishment algorithms after 2030 and disallows them under NIST standards after 2035, whatever the key size; NSA CNSA 2.0 sets earlier dates for US national security systems only. Inventory the asset now so partner dependencies and certificate chains are ready before the 2030 deprecation.",
+          "recommendedReplacement": "At the next rotation, replace the key with a 4096-bit one (Salesforce-generated certificates offer 2048 and 4096 bits): RSA of at least 3072 bits is the interim the December 2026 NSA advisory points to while post-quantum algorithms are not available. Then plan the post-quantum migration: ML-DSA (FIPS 204) for signing, ML-KEM (FIPS 203) for key establishment, with hybrid certificates or dual-stack handshakes where partner ecosystems are not yet ready.",
+          "rationale": "RSA-{{asset.keySize}} remains approved today. NIST IR 8547 deprecates all quantum-vulnerable signature and key-establishment algorithms after 2030 and disallows them under NIST standards after 2035, whatever the key size; NSA CNSA 2.0 sets earlier dates for US national security systems only, and the December 2026 NSA advisory asks them to accelerate. RSA was not singled out by that advisory, but 2048 bits is below the interim size it points to. Inventory the asset now so partner dependencies and certificate chains are ready before the 2030 deprecation.",
           "citations": [
             "NIST_IR_8547",
             "NSA_CNSA_2_0",
+            "NSA_PQC_ADVISORY_2026",
             "NIST_FIPS_203",
             "NIST_FIPS_204"
           ],
@@ -198,6 +199,40 @@ export const GENERATED_RULE_DEFS = [
               "ECDSA",
               "ECC"
             ]
+          },
+          {
+            "field": "keySize",
+            "op": "lt",
+            "value": 257
+          }
+        ],
+        "result": {
+          "title": "{{asset.algorithm}}-{{asset.keySize}} — move off 256-bit elliptic curves now",
+          "severity": "high",
+          "regulatoryStatus": "deprecated-by-date",
+          "migrationPosture": "replace-now",
+          "effort": "medium",
+          "hndlExposure": false,
+          "currentCrypto": "{{asset.algorithm}}-{{asset.keySize}}",
+          "recommendedReplacement": "Move to ML-DSA (FIPS 204) where the platform and the relying party support it. Until then, replace the key with P-384 or with RSA of at least 3072 bits (Salesforce-generated certificates offer 4096), the interim the December 2026 NSA advisory points to.",
+          "rationale": "In December 2026 the NSA told US national security systems to accelerate the move to post-quantum cryptography after frontier AI companies disclosed discoveries affecting some cryptography in use today. The agencies say this is not an immediate, widespread threat and have not named the algorithms. Public analysis of the advisory reads it as a sign that 256-bit curves (P-256, Ed25519) may be weaker than assumed against classical attack, not only against a future quantum computer. That is an inference, not a confirmed break, but it makes 256-bit curves the first public-key algorithms to replace. NIST IR 8547 still deprecates them after 2030.",
+          "citations": [
+            "NSA_PQC_ADVISORY_2026",
+            "NIST_IR_8547",
+            "NIST_FIPS_204"
+          ],
+          "deadline": "2030-12-31"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "algorithm",
+            "op": "contains-any",
+            "values": [
+              "ECDSA",
+              "ECC"
+            ]
           }
         ],
         "result": {
@@ -208,11 +243,12 @@ export const GENERATED_RULE_DEFS = [
           "effort": "medium",
           "hndlExposure": false,
           "currentCrypto": "{{asset.algorithm}}{{#if asset.keySize}}-{{asset.keySize}}{{/if}}",
-          "recommendedReplacement": "Plan migration to ML-DSA (FIPS 204). Where a hash-based signature profile is a better fit for long-lived verification, evaluate SLH-DSA (FIPS 205) and use hybrid certificate strategies while ecosystem support catches up.",
-          "rationale": "ECDSA and related ECC signatures remain approved today. NIST IR 8547 deprecates all quantum-vulnerable digital signature algorithms after 2030 and disallows them under NIST standards after 2035; NSA CNSA 2.0 sets earlier dates for US national security systems only. Signature inventories, certificate chains, and relying-party interoperability should be updated before the 2030 deprecation.",
+          "recommendedReplacement": "Plan migration to ML-DSA (FIPS 204). Where a hash-based signature profile is a better fit for long-lived verification, evaluate SLH-DSA (FIPS 205) and use hybrid certificate strategies while ecosystem support catches up. If the key is on a 256-bit curve (P-256, Ed25519), replace it with P-384 or RSA-3072 or larger now rather than waiting for the migration.",
+          "rationale": "ECDSA and related ECC signatures remain approved today. NIST IR 8547 deprecates all quantum-vulnerable digital signature algorithms after 2030 and disallows them under NIST standards after 2035; NSA CNSA 2.0 sets earlier dates for US national security systems only, and the December 2026 NSA advisory asks them to move faster still. Signature inventories, certificate chains, and relying-party interoperability should be updated before the 2030 deprecation.",
           "citations": [
             "NIST_IR_8547",
             "NSA_CNSA_2_0",
+            "NSA_PQC_ADVISORY_2026",
             "NIST_FIPS_204",
             "NIST_FIPS_205"
           ],
@@ -612,6 +648,34 @@ export const GENERATED_RULE_DEFS = [
         "when": [
           {
             "field": "algorithm",
+            "op": "one-of",
+            "values": [
+              "ECDSA-SHA256"
+            ]
+          }
+        ],
+        "result": {
+          "title": "Apex uses ECDSA-SHA256 signatures — check for a 256-bit curve",
+          "severity": "high",
+          "regulatoryStatus": "deprecated-by-date",
+          "migrationPosture": "replace-now",
+          "effort": "medium",
+          "hndlExposure": false,
+          "currentCrypto": "{{asset.algorithm}}",
+          "recommendedReplacement": "Check which key this call signs with. If it is on a 256-bit curve (P-256), move to Crypto.sign('ECDSA-SHA384', ...) with a P-384 key, or to RSA-SHA256 with a key of at least 3072 bits, and agree the change with the party that verifies the signature. Track the call for ML-DSA (FIPS 204) once Apex supports it.",
+          "rationale": "ECDSA-SHA256 is normally paired with a P-256 key. In December 2026 the NSA told US national security systems to accelerate the move to post-quantum cryptography after frontier AI companies disclosed discoveries affecting some cryptography in use today; public analysis reads it as a sign that 256-bit curves may be weaker than assumed against classical attack. That is an inference, not a confirmed break, and the agencies say it is not an immediate, widespread threat. A forged signature needs no recorded traffic, so if the inference holds the exposure starts when an attack is practical, not when a quantum computer arrives.",
+          "citations": [
+            "NSA_PQC_ADVISORY_2026",
+            "NIST_IR_8547",
+            "NIST_FIPS_204"
+          ],
+          "deadline": "2030-12-31"
+        }
+      },
+      {
+        "when": [
+          {
+            "field": "algorithm",
             "op": "predicate",
             "predicate": "quantum-vulnerable-signature"
           }
@@ -625,11 +689,12 @@ export const GENERATED_RULE_DEFS = [
           "hndlExposure": false,
           "currentCrypto": "{{asset.algorithm}}",
           "recommendedReplacement": "Plan migration to ML-DSA (FIPS 204). Where the relying party cannot yet accept PQ signatures, treat the asset as a tracked transition item and move to hybrid certificate or signature strategies as the surrounding platform permits.",
-          "rationale": "NIST IR 8547 deprecates RSA and ECDSA signatures after 2030 and disallows them under NIST standards after 2035; NSA CNSA 2.0 sets earlier dates for US national security systems. Salesforce does not yet expose FIPS 204 primitives in Apex, so the immediate requirement is inventory and partner-readiness planning. Signatures are not exposed to harvest-now-decrypt-later: forging one requires a quantum computer at the time of verification.",
+          "rationale": "NIST IR 8547 deprecates RSA and ECDSA signatures after 2030 and disallows them under NIST standards after 2035; NSA CNSA 2.0 sets earlier dates for US national security systems. Salesforce does not yet expose FIPS 204 primitives in Apex, so the immediate requirement is inventory and partner-readiness planning. Signatures are not exposed to harvest-now-decrypt-later: forging one requires a working attack at the time of verification, which for RSA and larger curves means a quantum computer. The December 2026 NSA advisory asks national security systems to move faster than these dates.",
           "citations": [
             "NIST_IR_8547",
             "NIST_FIPS_204",
-            "NSA_CNSA_2_0"
+            "NSA_CNSA_2_0",
+            "NSA_PQC_ADVISORY_2026"
           ],
           "deadline": "2030-12-31"
         }

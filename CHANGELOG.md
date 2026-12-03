@@ -6,6 +6,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed — recommendations after the NSA advisory (December 2026)
+
+- **New source**: NSA *Immediate Actions to Push Toward Post-Quantum*
+  (`NSA_PQC_ADVISORY_2026`), cited by the findings below.
+- **256-bit elliptic curves are replaced now**: `R-ECDSA` keys of 256 bits or
+  less and Apex `ECDSA-SHA256` calls are high severity with a *replace now*
+  posture (ranked Act now), with P-384 or RSA-3072+ as the interim and
+  ML-DSA as the target. The wording says plainly that a classical weakness
+  in these curves is an inference from public analysis of the advisory, not a
+  confirmed break.
+- **TLS**: TLS 1.3 without a hybrid KEM on classical X25519 or P-256 is now
+  high (medium on other groups), and the advice is to enable X25519MLKEM768
+  now rather than by 2030.
+- **RSA-2048**: rotate to 4096 bits at the next rotation as the interim
+  before ML-DSA / ML-KEM. RSA was not singled out, so the posture stays
+  *plan for 2030*.
+- **HTTPS callouts**: the rationale notes the advisory and suggests the
+  Conservative quantum year (2030) for long-lived data.
+
 ### Changed — site
 
 - **NSA post-quantum advisory** on the landing page: the "Prioritised for
