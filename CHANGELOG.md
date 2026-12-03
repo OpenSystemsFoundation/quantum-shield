@@ -8,10 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed — site
 
-- **NSA post-quantum advisory** on the landing page: a short band under the
-  hero links the NSA's December 2026 press release and its *Immediate Actions
-  to Push Toward Post-Quantum* advisory, and points to the CLI quickstart for
-  the cryptographic inventory the advisory asks for.
+- **NSA post-quantum advisory** on the landing page: the "Prioritised for
+  your org" section now notes the NSA's December 2026 call to accelerate the
+  move to post-quantum cryptography and links its advisory, which starts with
+  the cryptographic inventory QuantumShield provides.
 
 ### Security — supply-chain hygiene (OpenSSF Scorecard)
 

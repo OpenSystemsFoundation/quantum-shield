@@ -709,25 +709,6 @@ a.by-opensf:hover { text-decoration: none; background: var(--secondary-container
 /* ——— Landing ——— */
 .landing { min-height: 100vh; background: var(--surface-base); }
 
-/* NSA advisory band under the landing hero */
-.nsa-advisory { padding-block: 8px 40px; }
-.nsa-advisory-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 32px;
-  align-items: center;
-  padding: 28px 32px;
-  background: var(--primary-soft);
-  border-radius: var(--radius-xl);
-}
-.nsa-advisory h2 { font-size: clamp(20px, 2vw, 24px); line-height: 1.2; margin: 8px 0 10px; }
-.nsa-advisory p { color: var(--ink-3); font-size: 15px; line-height: 1.6; margin: 0; max-width: 72ch; }
-.nsa-advisory-links { display: flex; flex-direction: column; gap: 10px; }
-@media (max-width: 880px) {
-  .nsa-advisory-inner { grid-template-columns: 1fr; padding: 24px 20px; }
-  .nsa-advisory-links { flex-direction: row; flex-wrap: wrap; }
-}
-
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
