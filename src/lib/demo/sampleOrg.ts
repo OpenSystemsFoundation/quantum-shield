@@ -138,8 +138,8 @@ function answer<T>(soql: string, api: 'query' | 'toolingQuery'): QueryResult<T> 
     case 'SamlSsoConfig':
       return ok(SAML_CONFIGS);
     case 'TenantSecret':
-      // No Shield Platform Encryption in this org, as in most nonprofit orgs.
-      throw invalidType('TenantSecret');
+      // Readable, but no Shield Platform Encryption keys in this org.
+      return ok([]);
     case 'ApexClass':
       return ok(APEX_CLASSES);
     case 'SessionSettings':

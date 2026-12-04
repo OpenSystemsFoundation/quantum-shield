@@ -14,8 +14,8 @@ describe('public sample report', () => {
 
     // Inactive remote sites are not reported.
     expect(titles.some((t) => t.startsWith('Cicero'))).toBe(false);
-    // Every category was read except Shield, which this org does not have.
+    // Every category was read, so the report shows no coverage warning.
     const notScanned = report.coverage.filter((c) => c.status !== 'scanned').map((c) => c.id);
-    expect(notScanned).toEqual(['shield-encryption']);
+    expect(notScanned).toEqual([]);
   });
 });
