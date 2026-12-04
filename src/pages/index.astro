@@ -2,7 +2,7 @@
 import Shell from '../layouts/Shell.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
-import { QSHIELD_VERSION } from '../lib/version';
+import GitHubButton from '../components/GitHubButton.astro';
 
 const repo = 'https://github.com/OpenSystemsFoundation/quantum-shield';
 const scannersSource = `${repo}/blob/main/src/lib/scan/scanners.ts`;
@@ -19,17 +19,14 @@ const scannersSource = `${repo}/blob/main/src/lib/scan/scanners.ts`;
       <div class="container hero">
         <div>
           <div class="eyebrow">Free and open source · for Salesforce admins</div>
-          <h1>Find the crypto in your Salesforce org that will need replacing.</h1>
+          <h1>Check your Salesforce org for encryption that needs updating.</h1>
           <p class="lede">
             QuantumShield lists the certificates, SSO setup, remote sites, named credentials and Apex crypto calls in your org, then sorts them into what to fix now, what to plan for, and what to just keep an eye on. It's read-only and runs on your own machine.
           </p>
           <div class="cta-row">
             <a class="qs-btn qs-btn-primary qs-btn-lg" href="#run-it">Run it on your org</a>
             <a class="qs-btn qs-btn-lg" href="/demo" data-testid="view-sample-report">See a sample report</a>
-            <a class="qs-btn qs-btn-ghost qs-btn-lg" href={repo} rel="noopener">Source on GitHub</a>
-          </div>
-          <div class="fineprint">
-            v{QSHIELD_VERSION}, beta · Apache 2.0 · no account, no paid version
+            <GitHubButton href={repo} label="Source on GitHub" class="qs-btn-lg" />
           </div>
         </div>
 
@@ -63,7 +60,7 @@ const scannersSource = `${repo}/blob/main/src/lib/scan/scanners.ts`;
             <div class="section-head" style="margin-bottom:0">
               <h2>What a report looks like</h2>
               <p>
-                This is the sample report, from a made-up nonprofit org on NPSP. It has the kind of things most orgs collect over the years: an expired self-signed certificate that SSO request signing still points at, a leftover plain-HTTP remote site, address verification remote sites nobody uses any more, and an identity provider certificate on RSA-2048.
+                This is the sample report. It has the kind of things most orgs collect over the years: an expired self-signed certificate that SSO request signing still points at, a leftover plain-HTTP remote site, address verification remote sites nobody uses any more, and an identity provider certificate on RSA-2048.
               </p>
             </div>
             <div class="buckets">
@@ -165,9 +162,6 @@ const scannersSource = `${repo}/blob/main/src/lib/scan/scanners.ts`;
         <p>
           If a finding is wrong or unclear, please <a href={`${repo}/issues`} rel="noopener">open an issue</a>. That's the most useful feedback there is. You can also find me on <a href="https://www.linkedin.com/in/jeffkr/" rel="noopener">LinkedIn</a>.
         </p>
-        <p class="who-more">
-          Use an AI coding agent? The repo has a <a href="/install#agents">skill</a> that teaches it to run the scan and explain the results.
-        </p>
         </div>
       </div>
     </section>
@@ -231,7 +225,6 @@ const scannersSource = `${repo}/blob/main/src/lib/scan/scanners.ts`;
   .who { max-width: 720px; }
   .who h2 { font-size: clamp(24px, 2.4vw, 30px); margin: 0 0 14px; }
   .who p { font-size: 15.5px; line-height: 1.65; color: var(--ink-2); margin: 0 0 14px; }
-  .who .who-more { font-size: 14px; color: var(--ink-3); }
 
   @media (max-width: 900px) {
     .shot-grid, .reads-grid { grid-template-columns: 1fr; }
