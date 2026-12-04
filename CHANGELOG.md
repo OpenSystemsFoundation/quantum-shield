@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed — landing page and sample report
+
+- **Plainer landing page.** One line on what it does, a three-step quickstart,
+  a screenshot of the sample report, and a "What it reads, and what it doesn't"
+  section listing the objects queried, the read-only and no-upload guarantees,
+  and what `--probe-tls` does. The NSA advisory hook is gone from the landing
+  page.
+- **New sample report.** `/demo` now scans a made-up nonprofit org on NPSP
+  (`src/lib/demo/sampleOrg.ts`) instead of the test scratch-org snapshot, so it
+  shows realistic findings rather than seeded test cases. `runScan` takes an
+  optional `client` for this.
+
 ### Changed — ranking after a production-org scan
 
 - **Weak-today findings lead.** Within a band, findings that are weak or

@@ -1,3 +1,4 @@
+import type { ScanClient } from './sfClient.js';
 import type { Category, CryptoAsset, Finding, Jurisdiction, Report, RiskAssumptions } from '@lib/pdf';
 import type { Session } from '@lib/auth';
 
@@ -33,6 +34,12 @@ export interface ScanOptions {
   riskAssumptions?: RiskAssumptions;
   /** Skip the data-sensitivity pass (priorities then assume personal data). */
   skipDataProfile?: boolean;
+  /**
+   * Answers the scan's queries instead of a live org. Used by the public
+   * sample report, which scans a fictional in-memory org. Takes precedence
+   * over `mock`.
+   */
+  client?: ScanClient;
 }
 
 export type ScannerStatus = 'pending' | 'running' | 'completed' | 'skipped' | 'failed';
