@@ -118,7 +118,7 @@
 {#if demo}
   <div class="demo-banner" role="note" data-testid="demo-banner">
     <strong>{SAMPLE_BANNER_TEXT}</strong>
-    <span>Bundled fixture data run through the real rule catalog. No Salesforce org was contacted and nothing is stored.</span>
+    <span>A made-up nonprofit org, scanned by the real rules. No Salesforce org was contacted and nothing is stored.</span>
     <a href="/install">Scan your own org</a>
   </div>
 {/if}

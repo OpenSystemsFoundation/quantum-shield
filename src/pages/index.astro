@@ -3,145 +3,153 @@ import Shell from '../layouts/Shell.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { QSHIELD_VERSION } from '../lib/version';
-import { buildSampleReport } from '../lib/demo/sample';
-
-// The hero card shows the same sample report that /demo opens, computed at
-// build time from the bundled fixtures, so its numbers cannot drift from it.
-const sample = await buildSampleReport();
-const sev = sample.summary.bySeverity;
-const sampleCategories = sample.coverage
-  .filter((c) => c.id !== 'tls-probe' && c.findingCount > 0)
-  .sort((a, b) => b.findingCount - a.findingCount)
-  .slice(0, 4);
-const categoriesWithFindings = sample.coverage.filter((c) => c.id !== 'tls-probe' && c.findingCount > 0).length;
 
 const repo = 'https://github.com/OpenSystemsFoundation/quantum-shield';
-// NSA post-quantum advisory, December 2026. Official sources only.
-const nsaAdvisoryUrl = 'https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF';
+const scannersSource = `${repo}/blob/main/src/lib/scan/scanners.ts`;
 ---
 
-<Shell title="QuantumShield, free post-quantum readiness for Salesforce · OpenSF">
+<Shell
+  title="QuantumShield: free post-quantum crypto scanner for Salesforce · OpenSF"
+  description="A free, read-only scanner that lists the certificates, endpoints and Apex crypto in your Salesforce org and tells you which ones to fix first. Runs on your machine with the Salesforce CLI."
+>
   <div class="landing">
     <SiteHeader />
 
     <section class="sky-wash">
       <div class="container hero">
         <div>
-          <div class="eyebrow">Free &amp; open source · An OpenSF project</div>
-          <h1>
-            Post-quantum readiness for your <span class="accent">Salesforce</span> org.
-          </h1>
+          <div class="eyebrow">Free and open source · for Salesforce admins</div>
+          <h1>Find the crypto in your Salesforce org that will need replacing.</h1>
           <p class="lede">
-            QuantumShield scans your org's cryptographic configuration against BSI TR-02102, ENISA, NCSC-NL and the NIST PQC standards, and hands you PDF, CBOM, OpenVEX, CSV and JSON reports. Run it as a local <span class="mono">qshield</span> CLI on top of the Salesforce CLI you already use, hand it to your AI coding agent, or use it in this browser. Free for everyone, forever.
+            QuantumShield lists the certificates, SSO setup, remote sites, named credentials and Apex crypto calls in your org, then sorts them into what to fix now, what to plan for, and what to just keep an eye on. It's read-only and runs on your own machine.
           </p>
           <div class="cta-row">
-            <a class="qs-btn qs-btn-primary qs-btn-lg" href="/install#cli">CLI quickstart</a>
-            <a class="qs-btn qs-btn-lg" href="/connect">Browser setup</a>
-            <a class="qs-btn qs-btn-lg" href="/demo" data-testid="view-sample-report">View a sample report</a>
-            <a class="qs-btn qs-btn-ghost qs-btn-lg" href={repo} rel="noopener">View source</a>
+            <a class="qs-btn qs-btn-primary qs-btn-lg" href="#run-it">Run it on your org</a>
+            <a class="qs-btn qs-btn-lg" href="/demo" data-testid="view-sample-report">See a sample report</a>
+            <a class="qs-btn qs-btn-ghost qs-btn-lg" href={repo} rel="noopener">Source on GitHub</a>
           </div>
           <div class="fineprint">
-            v{QSHIELD_VERSION} · Apache 2.0 · macOS, Windows and Linux · Agent skill included · No account needed
-          </div>
-
-          <div class="trust-strip">
-            <div>
-              <div class="label">Price</div>
-              <div class="value">Free, for everyone</div>
-            </div>
-            <div>
-              <div class="label">Licence</div>
-              <div class="value">Apache 2.0</div>
-            </div>
-            <div>
-              <div class="label">Cloud proxy</div>
-              <div class="value">None</div>
-            </div>
-            <div>
-              <div class="label">Write access</div>
-              <div class="value">None, ever</div>
-            </div>
+            v{QSHIELD_VERSION}, beta · Apache 2.0 · no account, no paid version
           </div>
         </div>
 
-        <a class="hero-preview" href="/demo" aria-label="Sample report summary (demo data) — open the sample report" style="display:block;color:inherit;text-decoration:none;">
-          <div class="bar">
-            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-            <span class="t">sample report · demo data, not a real org</span>
-          </div>
-          <div style="padding: 22px 24px">
-            <div class="eyebrow">Sample executive summary</div>
-            <div class="display" style="font-size:22px;font-weight:600;letter-spacing:-0.01em;margin-top:6px;margin-bottom:16px;">
-              {sample.summary.totalFindings} findings across {categoriesWithFindings} {categoriesWithFindings === 1 ? 'category' : 'categories'}
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px;">
-              <div class="stat">
-                <div class="n" style="color:var(--crit);">{sev.critical}</div>
-                <div class="tiny-caps" style="margin-top:6px">Critical</div>
-              </div>
-              <div class="stat">
-                <div class="n" style="color:var(--high);">{sev.high}</div>
-                <div class="tiny-caps" style="margin-top:6px">High</div>
-              </div>
-              <div class="stat">
-                <div class="n" style="color:var(--warn);">{sev.medium}</div>
-                <div class="tiny-caps" style="margin-top:6px">Medium</div>
-              </div>
-              <div class="stat">
-                <div class="n" style="color:var(--adv);">{sev.low}</div>
-                <div class="tiny-caps" style="margin-top:6px">Low</div>
-              </div>
-            </div>
-            {sample.summary.earliestDeadline && (
-              <>
-                <div class="tiny-caps">Earliest deadline</div>
-                <div class="mono" style="font-size:12px;margin-top:4px;">
-                  {sample.summary.earliestDeadline}
-                </div>
-              </>
-            )}
-            <div class="tiny-caps" style="margin-top:16px;">Findings by category</div>
-            <div style="margin-top:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;font-size:12px;">
-              {sampleCategories.map((c) => (
-                <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line-2);">
-                  <span style="color:var(--muted)">{c.label}</span><span class="mono">{c.findingCount}</span>
-                </div>
-              ))}
-            </div>
-            <div style="margin-top:14px;font-size:12.5px;font-weight:600;color:var(--primary);">Open the sample report →</div>
-          </div>
-        </a>
+        <div class="steps-card" id="run-it">
+          <div class="steps-title">Run it in about 5 minutes</div>
+          <p class="steps-need">You need Node 22 and the Salesforce CLI (<span class="mono">sf</span>).</p>
+          <ol class="steps">
+            <li>
+              <strong>Log in to the org</strong>, if you haven't already:
+              <code>sf org login web --alias my-org</code>
+            </li>
+            <li>
+              <strong>Run the scan:</strong>
+              <code>npx -y github:OpenSystemsFoundation/quantum-shield scan --target-org my-org</code>
+            </li>
+            <li>
+              <strong>Open the report</strong> in <span class="mono">./qshield-out/</span>. There's a PDF to read and a CSV to sort or hand off, plus JSON if you want it.
+            </li>
+          </ol>
+          <p class="steps-more">
+            Sandboxes and scratch orgs work too. Prefer not to use a terminal? There's a <a href="/install">browser version</a>, but you'll need to create your own External Client App for it.
+          </p>
+        </div>
       </div>
     </section>
 
-    <section class="section section-tinted" id="agents">
-      <div class="container open-grid">
-        <div class="section-head" style="margin-bottom:0">
-          <div class="eyebrow">Built for AI agents</div>
-          <h2>Ask your agent to scan the org. It already knows how.</h2>
-          <p>
-            Most Salesforce developers now run an AI coding agent next to the <span class="mono">sf</span> CLI. QuantumShield ships an agent skill in the repo at <span class="mono">.agents/skills/quantumshield</span>, so agents that read skills, such as Claude Code and Codex, can run a scan and explain the findings without you writing a prompt. Any other agent can be pointed at the same file.
-          </p>
-          <p style="margin-top:12px;">
-            The CLI is made for it: no prompts, <span class="mono">--json</span> on every command, stable exit codes, a <span class="mono">doctor</span> check, and a scan of a small org in under a minute. It uses the <span class="mono">sf</span> session your agent already has, scratch orgs included.
-          </p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;">
-            <a class="qs-btn qs-btn-primary" href="/install#agents">Set up your agent</a>
-            <a class="qs-btn" href={`${repo}/blob/main/.agents/skills/quantumshield/SKILL.md`} rel="noopener">Read the skill</a>
+    <section class="section">
+      <div class="container">
+        <div class="shot-grid">
+          <div>
+            <div class="section-head" style="margin-bottom:0">
+              <h2>What a report looks like</h2>
+              <p>
+                This is the sample report, from a made-up nonprofit org on NPSP. It has the kind of things most orgs collect over the years: an expired self-signed certificate that SSO request signing still points at, a leftover plain-HTTP remote site, address verification remote sites nobody uses any more, and an identity provider certificate on RSA-2048.
+              </p>
+            </div>
+            <div class="buckets">
+              <div>
+                <strong class="b-act">Act now</strong>
+                <span>Broken or weak today, regardless of quantum: expired certificates, plain HTTP, SHA-1.</span>
+              </div>
+              <div>
+                <strong class="b-plan">Plan</strong>
+                <span>Fine today, but RSA and ECDSA will have to go. NIST deprecates them after 2030. Some of these are on Salesforce's side, and the report says which.</span>
+              </div>
+              <div>
+                <strong class="b-mon">Monitor</strong>
+                <span>Things you can't change yourself, like managed packages. Worth asking the vendor about, nothing more.</span>
+              </div>
+            </div>
+            <p class="buckets-note">
+              The order also takes into account how sensitive the data in your org is, based on field classification (labels, not values). <a href="/docs/prioritization">How the ranking works</a>
+            </p>
+          </div>
+          <div>
+            <a class="report-shot" href="/demo" aria-label="Open the sample report">
+              <img
+                src="/sample-report.png"
+                width="740"
+                height="980"
+                alt="The QuantumShield findings list for the sample org: an expired SSO request signing certificate and a plain-HTTP remote site under Act now, RSA-2048 certificates and HTTPS remote sites under Plan, managed packages under Monitor."
+                loading="lazy"
+              />
+            </a>
+            <p class="shot-caption">
+              Sample data, not a real org. <a href="/demo">Open the sample report</a> to click through the findings.
+            </p>
+
           </div>
         </div>
-        <div class="open-points">
-          <div class="open-point">
-            <strong>You ask</strong>
-            <span>"Check my scratch org for post-quantum risk and tell me what to fix first."</span>
+      </div>
+    </section>
+
+    <section class="section section-tinted" id="what-it-reads">
+      <div class="container">
+        <div class="section-head">
+          <h2>What it reads, and what it doesn't</h2>
+          <p>
+            You're pointing a tool from the internet at your production org, so here's exactly what it does. The queries are all in <a href={scannersSource} rel="noopener">one file</a> if you'd rather check for yourself.
+          </p>
+        </div>
+        <div class="reads-grid">
+          <div class="reads-item">
+            <h3>It only reads setup metadata</h3>
+            <p>
+              <span class="mono">Certificate</span>, <span class="mono">SamlSsoConfig</span>, <span class="mono">AuthProvider</span>, <span class="mono">RemoteSiteSetting</span>, <span class="mono">NamedCredential</span>, <span class="mono">ExternalCredential</span>, <span class="mono">ConnectedApplication</span>, <span class="mono">ExternalClientApplication</span>, <span class="mono">TenantSecret</span>, <span class="mono">SessionSettings</span>, <span class="mono">InstalledSubscriberPackage</span>, and the source of your own Apex classes and triggers, which it searches for <span class="mono">Crypto.*</span> calls.
+            </p>
+            <p>
+              To rank findings it reads field <em>definitions</em> (<span class="mono">EntityDefinition</span>, <span class="mono">FieldDefinition</span>, <span class="mono">EntityParticle</span>): which objects exist and how fields are classified. It never queries records or field values.
+            </p>
           </div>
-          <div class="open-point">
-            <strong>Your agent runs</strong>
-            <span class="mono" style="display:block;font-size:12.5px;overflow-wrap:anywhere;">qshield doctor --json<br />qshield scan -o my-scratch --json --fail-on high</span>
+          <div class="reads-item">
+            <h3>It never writes</h3>
+            <p>
+              Every call is a SOQL query. Nothing is created, updated, deployed or deleted. The CLI uses the login you already have in the Salesforce CLI, so it can see what that user can see and nothing more.
+            </p>
           </div>
-          <div class="open-point">
-            <strong>You get</strong>
-            <span>The posture in one line, the top findings with the replacement for each, any category it could not check, and the PDF, CBOM and OpenVEX files on disk.</span>
+          <div class="reads-item">
+            <h3>Your token only goes to your org</h3>
+            <p>
+              The access token is sent to your org's own Salesforce domain and nowhere else. There is no QuantumShield server, so there's nothing for it to be sent to. The browser version is locked down the same way: its security policy only allows connections to <span class="mono">*.salesforce.com</span>.
+            </p>
+          </div>
+          <div class="reads-item">
+            <h3>Nothing is uploaded</h3>
+            <p>
+              No telemetry, no analytics, no account. The CLI writes its report files to <span class="mono">./qshield-out/</span> on your disk. The browser version keeps reports in your browser's local storage until you clear them.
+            </p>
+          </div>
+          <div class="reads-item">
+            <h3>What <span class="mono">--probe-tls</span> does</h3>
+            <p>
+              It's off unless you add the flag. When on, your machine opens a TLS connection to each host in your remote sites and named credentials, up to three handshakes per host, notes the TLS version, cipher and key exchange, and disconnects. It sends no request and no token. Salesforce makes its own callouts from its own servers, so this tells you about the endpoint, not about Salesforce.
+            </p>
+          </div>
+          <div class="reads-item">
+            <h3>Where it falls short</h3>
+            <p>
+              It's beta. Salesforce doesn't expose everything through the API (Connected App signing keys, for one), so some things are listed for you to check by hand. If a category couldn't be read, the report says so instead of showing it as clean. More on the <a href="/security">security page</a>.
+            </p>
           </div>
         </div>
       </div>
@@ -149,91 +157,17 @@ const nsaAdvisoryUrl = 'https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0
 
     <section class="section">
       <div class="container">
-        <div class="section-head">
-          <div class="eyebrow">How it works</div>
-          <h2>Evidence you can check, from tools you control.</h2>
-        </div>
-        <div class="landing-features">
-          <article class="tile">
-            <h3>Direct-to-source rules</h3>
-            <p>
-              Every finding cites a primary document (BSI TR-02102, ENISA PQC, the NCSC-NL factsheet, NIST FIPS 203/204/205), not a third-party maturity framework. The rules are Markdown in the repo, revised each quarter.
-            </p>
-          </article>
-          <article class="tile">
-            <h3>CLI first, browser second</h3>
-            <p>
-              Use the local CLI for repeatable scans. This website is a static browser app for demos, in-tab review, and teams that prefer to own the OAuth app themselves.
-            </p>
-          </article>
-          <article class="tile">
-            <h3>Your auth, your data</h3>
-            <p>
-              The CLI reuses the <span class="mono">sf</span> session already on your machine. Browser mode uses an External Client App or Connected App you create in your own org. Nothing is proxied and nothing is stored on our side.
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="prioritised">
-      <div class="container">
-        <div class="section-head">
-          <div class="eyebrow">Prioritised for your org</div>
-          <h2>Fix first what would hurt most if it were read later.</h2>
-          <p>
-            In December 2026 the NSA told owners and vendors of US national security systems to immediately accelerate their move to post-quantum cryptography, and its <a href={nsaAdvisoryUrl} rel="noopener">advisory</a> starts with an inventory of the cryptography you depend on. For Salesforce, this is that inventory, ranked by what is at stake in your org.
-          </p>
-        </div>
-        <div class="landing-features">
-          <article class="tile">
-            <h3>Harvest now, decrypt later</h3>
-            <p>
-              Attackers can record encrypted traffic today and decrypt it once quantum computers arrive. What matters is whether the data will still be sensitive by then.
-            </p>
-          </article>
-          <article class="tile">
-            <h3>Your data decides the order</h3>
-            <p>
-              The scan reads your field classification, compliance categories and Shield-encrypted fields (metadata, never records) and falls back to sensible defaults for standard objects like Contact and Lead.
-            </p>
-          </article>
-          <article class="tile">
-            <h3>Secrecy + fix time vs the quantum date</h3>
-            <p>
-              Each finding is <strong>Act now</strong>, <strong>Plan</strong> or <strong>Monitor</strong>, depending on whether how long the data must stay secret plus how long the fix takes runs past the year a quantum computer could break it. Change the assumptions and the ranking follows. <a href="/docs/prioritization">How it works</a>
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-tinted">
-      <div class="container open-grid">
-        <div class="section-head" style="margin-bottom:0">
-          <div class="eyebrow">Open Systems. For All.</div>
-          <h2>Free for everyone. Built in the open.</h2>
-          <p>
-            QuantumShield is an <a href="https://opensf.foundation" rel="noopener">Open Systems Foundation</a> project. Every organisation running Salesforce has to get through the post-quantum migration, so the scanner, the rule catalog and the reports are free to use, study, change and share.
-          </p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;">
-            <a class="qs-btn qs-btn-primary" href={repo} rel="noopener">Star or fork on GitHub</a>
-            <a class="qs-btn" href={`${repo}/issues`} rel="noopener">Suggest a rule</a>
-          </div>
-        </div>
-        <div class="open-points">
-          <div class="open-point">
-            <strong>Apache 2.0, all of it</strong>
-            <span>Scanner, CLI, browser app, rules and report generators. Use it at work, ship it inside your own tooling, no strings.</span>
-          </div>
-          <div class="open-point">
-            <strong>No accounts, no paid tier</strong>
-            <span>There is nothing to sign up for and nothing to upgrade to. Every feature is in the free version because there is only the free version.</span>
-          </div>
-          <div class="open-point">
-            <strong>Rules anyone can review</strong>
-            <span>Each rule cites its source and lives as a readable document. Spot a gap or a new regulation? Open an issue or a pull request.</span>
-          </div>
+        <div class="who">
+        <h2>Who made this</h2>
+        <p>
+          I'm Jeff, and I build free Salesforce tools under <a href="https://opensf.foundation" rel="noopener">OpenSF</a>. I wrote QuantumShield because I couldn't find a simple way to see where an org depends on RSA and friends, and I figured other admins would want the same list. It's free and Apache 2.0, and there's no paid version or consulting offer behind it.
+        </p>
+        <p>
+          If a finding is wrong or unclear, please <a href={`${repo}/issues`} rel="noopener">open an issue</a>. That's the most useful feedback there is. You can also find me on <a href="https://www.linkedin.com/in/jeffkr/" rel="noopener">LinkedIn</a>.
+        </p>
+        <p class="who-more">
+          Use an AI coding agent? The repo has a <a href="/install#agents">skill</a> that teaches it to run the scan and explain the results.
+        </p>
         </div>
       </div>
     </section>
@@ -241,3 +175,65 @@ const nsaAdvisoryUrl = 'https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0
     <SiteFooter />
   </div>
 </Shell>
+
+<style>
+  .steps-card {
+    background: var(--surface-base);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    scroll-margin-top: 80px;
+  }
+  .steps-title { font-family: var(--display); font-weight: 600; font-size: 18px; color: var(--ink); }
+  .steps-need { margin: 6px 0 0; font-size: 13.5px; color: var(--ink-3); }
+  .steps { margin: 16px 0 0; padding-left: 20px; display: grid; gap: 14px; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+  .steps strong { color: var(--ink); font-weight: 600; }
+  .steps code {
+    display: block;
+    margin-top: 6px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: var(--surface-container-low);
+    border: 1px solid var(--line-2);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .steps-more { margin: 16px 0 0; font-size: 13px; color: var(--ink-3); line-height: 1.55; }
+
+  .report-shot {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    background: var(--surface-base);
+  }
+  .report-shot img { display: block; width: 100%; height: auto; }
+  .shot-caption { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+
+  .shot-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); gap: 48px; align-items: start; }
+  .buckets { display: grid; gap: 18px; margin-top: 28px; }
+  .buckets > div { display: grid; gap: 6px; font-size: 14px; line-height: 1.55; color: var(--ink-3); }
+  .buckets strong { font-family: var(--display); font-weight: 600; font-size: 15px; }
+  .b-act { color: var(--crit); }
+  .b-plan { color: var(--high); }
+  .b-mon { color: var(--navy-600); }
+  .buckets-note { margin: 18px 0 0; font-size: 14px; color: var(--ink-3); }
+
+  .reads-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 40px; }
+  .reads-item h3 { font-family: var(--display); font-weight: 600; font-size: 17px; margin: 0 0 8px; color: var(--ink); }
+  .reads-item p { margin: 0 0 10px; font-size: 14px; line-height: 1.6; color: var(--ink-3); }
+  .reads-item .mono { font-size: 12.5px; color: var(--ink-2); }
+
+  .who { max-width: 720px; }
+  .who h2 { font-size: clamp(24px, 2.4vw, 30px); margin: 0 0 14px; }
+  .who p { font-size: 15.5px; line-height: 1.65; color: var(--ink-2); margin: 0 0 14px; }
+  .who .who-more { font-size: 14px; color: var(--ink-3); }
+
+  @media (max-width: 900px) {
+    .shot-grid, .reads-grid { grid-template-columns: 1fr; }
+  }
+</style>

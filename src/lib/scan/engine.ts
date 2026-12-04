@@ -504,7 +504,9 @@ export async function runScan(
   const coverage: CategoryCoverage[] = [];
 
   try {
-    const client: ScanClient = options.mock
+    const client: ScanClient = options.client
+      ? options.client
+      : options.mock
       ? new SnapshotSfClient(LIVE_ORG_SCAN_SNAPSHOT)
       : new SfClient(options.session);
     await scanWithClient(client, emit, assets, coverage);

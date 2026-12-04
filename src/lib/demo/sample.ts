@@ -2,8 +2,8 @@
  * Public sample report ("View a sample report", /demo).
  *
  * The sample is produced by running the real scan engine and rule catalog
- * over the bundled fixture snapshot — the same data the engine's mock mode
- * uses — so it always shows what the current rules actually report.
+ * over a fictional nonprofit org (./sampleOrg.ts) held in memory, so it
+ * always shows what the current rules actually report.
  *
  * It is deliberately separate from the dev-mock OAuth bypass in
  * `@lib/auth`: nothing here creates, stores or loads a session, nothing is
@@ -41,7 +41,10 @@ export const SAMPLE_SESSION: Session = {
 
 export async function buildSampleReport(): Promise<Report> {
   // Loaded on demand so pages that never show the sample do not bundle it.
-  const { runScan } = await import('@lib/scan/engine');
+  const [{ runScan }, { SampleOrgClient }] = await Promise.all([
+    import('@lib/scan/engine'),
+    import('./sampleOrg'),
+  ]);
   return runScan(
     {
       scanId: SAMPLE_SCAN_ID,
@@ -49,6 +52,7 @@ export async function buildSampleReport(): Promise<Report> {
       overlays: ['gdpr', 'nis2', 'dora'],
       regions: [],
       mock: true,
+      client: new SampleOrgClient(),
     },
     () => {},
   );
