@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] — 2026-12-09
+
+First release, published to npm as `@opensf/qshield`.
+
 ### Changed — engagement-ready agent skill
 
 - **The `quantumshield` skill covers a whole engagement**: intake (which org,
@@ -409,11 +413,9 @@ comparing against older reports.
   check that the committed generated rule/regulation tables are fresh was
   added, plus a job timeout and cancellation of superseded runs.
 
-## [0.1.0] — 2026-08-13
+### Production-readiness wave (August 2026)
 
-First versioned release: the production-readiness wave.
-
-### Added
+#### Added
 
 - **Coverage model.** Every scan category (and the TLS probe) now records an
   explicit status — `scanned` / `partial` / `failed` / `skipped` — in
@@ -440,7 +442,7 @@ First versioned release: the production-readiness wave.
 - `generator` metadata ({name, version, mode: cli|browser}) stamped into
   reports from the single version source `src/lib/version.ts`.
 
-### Changed
+#### Changed
 
 - **Browser OAuth** switched from the deprecated implicit grant to
   authorization code + PKCE, matching the External Client App setup the wizard
@@ -472,7 +474,7 @@ First versioned release: the production-readiness wave.
   ARCHITECTURE feature claims/threat model, install-guide OAuth scopes and
   propagation notes, repository links to `OpenSystemsFoundation/quantum-shield`).
 
-### Fixed
+#### Fixed
 
 - CLI scans failed on Salesforce CLI 2.x, which redacts the access token in
   `sf org display` — added the `sf org auth show-access-token` fallback.
@@ -483,14 +485,14 @@ First versioned release: the production-readiness wave.
 - PDF rendering no longer crashes on non-Latin org/asset names (Unicode-safe
   text rendering instead of WinAnsi-only fonts).
 
-### Removed
+#### Removed
 
 - `jsforce` dependency (unused at runtime; its advisory chain included a
   critical `websocket-driver` finding).
 - Google Fonts CDN links (replaced by self-hosted fonts).
 - `/dev/pdf-preview` from production builds (still available in `astro dev`).
 
-### Security
+#### Security
 
 - `npm audit` reduced from 16 advisories (10 high) to 5 (1 low, 2 moderate,
   2 high); the remainder are dev-toolchain findings whose fixes require the
