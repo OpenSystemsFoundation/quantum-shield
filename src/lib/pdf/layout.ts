@@ -1,5 +1,6 @@
 import type { PDFDocument, PDFFont, PDFPage, RGB } from 'pdf-lib';
-import { COLORS, FONT, PAGE } from './theme.js';
+import type { ResolvedBrand } from '../brand/types.js';
+import { COLORS, FONT, PAGE, type Palette } from './theme.js';
 
 export interface Fonts {
   regular: PDFFont;
@@ -11,6 +12,10 @@ export interface Cursor {
   doc: PDFDocument;
   page: PDFPage;
   fonts: Fonts;
+  /** Report palette: the defaults, or a brand pack's colours. */
+  colors: Palette;
+  /** Active brand pack, when the report is white-labelled. */
+  brand?: ResolvedBrand;
   x: number;
   y: number;
   pageIndex: number;
@@ -123,7 +128,7 @@ export function drawText(
 ): void {
   const font = opts.font ?? cursor.fonts.regular;
   const size = opts.size ?? FONT.body;
-  const color = opts.color ?? COLORS.ink;
+  const color = opts.color ?? cursor.colors.ink;
   const x = opts.x ?? cursor.x;
   cursor.page.drawText(toWinAnsi(text), { x, y: cursor.y, size, font, color });
 }
@@ -192,7 +197,7 @@ export function drawParagraph(
 ): void {
   const font = opts.font ?? cursor.fonts.regular;
   const size = opts.size ?? FONT.body;
-  const color = opts.color ?? COLORS.ink;
+  const color = opts.color ?? cursor.colors.ink;
   const maxWidth = opts.maxWidth ?? contentWidth();
   const leading = opts.leading ?? FONT.leading;
   const x = opts.x ?? cursor.x;
@@ -212,7 +217,7 @@ export function drawHeading(
   opts: { size?: number; color?: RGB; spaceAfter?: number } = {},
 ): void {
   const size = opts.size ?? FONT.h2;
-  const color = opts.color ?? COLORS.ink;
+  const color = opts.color ?? cursor.colors.ink;
   ensureSpace(cursor, size * 1.4 + (opts.spaceAfter ?? 0));
   cursor.page.drawText(toWinAnsi(text), {
     x: cursor.x,
@@ -225,7 +230,7 @@ export function drawHeading(
   if (opts.spaceAfter) cursor.y -= opts.spaceAfter;
 }
 
-export function drawHairline(cursor: Cursor, color: RGB = COLORS.hairline): void {
+export function drawHairline(cursor: Cursor, color: RGB = cursor.colors.hairline): void {
   ensureSpace(cursor, 6);
   cursor.page.drawLine({
     start: { x: PAGE.marginX, y: cursor.y },

@@ -1,4 +1,4 @@
-export { renderReportPdf, renderReportPdfToBlob } from './renderer.js';
+export { renderReportPdf, renderReportPdfToBlob, type RenderOptions } from './renderer.js';
 export { buildCbomJson } from './cbom.js';
 export { buildVexJson } from './vex.js';
 export { buildFindingsCsv } from './csv.js';

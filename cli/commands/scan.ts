@@ -18,6 +18,7 @@ import {
   type ParsedArgs,
 } from '../args.js';
 import { NodeTlsProbe } from '../probe/tls.js';
+import { BrandPackError, brandDirFrom, expandOutputDir, loadBrandPack, type LoadedBrand } from '../brand/load.js';
 import { GENERATED_OVERLAYS } from '../../src/lib/rules/regulations.generated.js';
 import { helpCommand } from './help.js';
 import { DEFAULT_ASSUMPTIONS } from '../../src/lib/priority/defaults.js';
@@ -48,6 +49,7 @@ const SCAN_FLAGS: FlagSpec[] = [
   { name: 'probe-tls' },
   { name: 'quantum-year', takesValue: true },
   { name: 'allow-partial' },
+  { name: 'brand', takesValue: true },
   { name: 'fail-on', takesValue: true },
   { name: 'json' },
   { name: 'quiet', short: 'q' },
@@ -151,6 +153,7 @@ export interface ScanResultInput {
   coverage: CoverageAssessment;
   exitCode: number;
   failOn?: Severity;
+  brand?: LoadedBrand;
 }
 
 /**
@@ -184,6 +187,7 @@ export function buildScanResult(input: ScanResultInput) {
       skipped: coverage.skipped.map((c) => ({ id: c.id, label: c.label, detail: c.detail ?? null })),
     },
     failOn: failOn ? { severity: failOn, matchingFindings: atThreshold } : null,
+    brand: input.brand ? { displayName: input.brand.brand.displayName, dir: input.brand.dir } : null,
     topFindings: rankFindings(report.findings)
       .slice(0, TOP_FINDINGS_LIMIT)
       .map((f) => ({
@@ -249,14 +253,36 @@ export async function scanCommand(args: ParsedArgs): Promise<number> {
     }
   }
 
-  const regions = getList(flags, 'region', []);
+  // Load the brand pack before touching the org, so a broken pack fails fast.
+  let brand: LoadedBrand | undefined;
+  const brandDir = brandDirFrom(getString(flags, 'brand'));
+  if (brandDir) {
+    try {
+      brand = await loadBrandPack(brandDir);
+    } catch (err) {
+      const e = err as Error;
+      const details = err instanceof BrandPackError ? err.details : [];
+      if (json) {
+        return writeJsonError(EXIT.USAGE, 'BRAND_INVALID', e.message, {
+          details: details.length > 0 ? details : undefined,
+          hint: `Run 'qshield brand check ${brandDir}' for details.`,
+        });
+      }
+      writeLine(stderr, `error: brand pack invalid: ${e.message}`);
+      for (const d of details) writeLine(stderr, `  - ${d}`);
+      return EXIT.USAGE;
+    }
+  }
+  const agentDefaults = brand?.brand.agent;
+
+  const regions = getList(flags, 'region', agentDefaults?.defaultRegions ?? []);
   for (const r of regions) {
     if (!VALID_REGIONS.has(r.toUpperCase())) {
       return usage(`unknown --region value: ${r}. Valid: US, EU, NL, DE, FR, UK, INTL`);
     }
   }
 
-  const overlays = getList(flags, 'overlay', []).map((o) => o.toLowerCase());
+  const overlays = getList(flags, 'overlay', agentDefaults?.defaultOverlays ?? []).map((o) => o.toLowerCase());
   for (const o of overlays) {
     if (!VALID_OVERLAYS.has(o)) {
       return usage(`unknown --overlay value: ${o}. Valid: ${[...VALID_OVERLAYS].join(', ')}`);
@@ -278,7 +304,14 @@ export async function scanCommand(args: ParsedArgs): Promise<number> {
   if (!/^\d{4}$/.test(rawQuantumYear ?? String(DEFAULT_ASSUMPTIONS.quantumYear)) || quantumYear < 2024 || quantumYear > 2100) {
     return usage(`invalid --quantum-year value: ${rawQuantumYear}. Expected a year between 2024 and 2100`);
   }
-  const outDir = getString(flags, 'out') ?? './qshield-out';
+  const outDir =
+    getString(flags, 'out') ??
+    (agentDefaults?.outputDir
+      ? expandOutputDir(agentDefaults.outputDir, {
+          orgAlias: getString(flags, 'target-org') ?? 'default',
+          date: new Date().toISOString().slice(0, 10),
+        })
+      : './qshield-out');
   const probe = getBool(flags, 'probe-tls');
   const allowPartial = getBool(flags, 'allow-partial');
   // --json implies --quiet: an agent reads stdout and should not have to
@@ -289,6 +322,7 @@ export async function scanCommand(args: ParsedArgs): Promise<number> {
     if (!json) writeLine(stderr, msg);
   };
 
+  if (brand) status(`qshield: brand pack ${brand.brand.displayName} (${brand.dir})`);
   status(`qshield: loading session from sf CLI${targetOrg ? ` (target-org=${targetOrg})` : ''}…`);
 
   let session;
@@ -352,6 +386,7 @@ export async function scanCommand(args: ParsedArgs): Promise<number> {
   const outputs = await writeReportOutputs(report, {
     outDir,
     formats: formats as OutputFormat[],
+    brand: brand?.brand,
   });
   for (const failure of outputs.failed) {
     if (!json) writeLine(stderr, `error: failed to write ${failure.format} output: ${failure.error}`);
@@ -402,6 +437,7 @@ export async function scanCommand(args: ParsedArgs): Promise<number> {
       coverage,
       exitCode,
       failOn,
+      brand,
     }),
   );
   return exitCode;

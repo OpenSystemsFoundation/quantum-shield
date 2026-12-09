@@ -14,6 +14,7 @@ import {
   spacer,
   wrapText,
 } from './layout.js';
+import { DEFAULT_REPORT_TITLE, fillBrandText } from '../brand/types.js';
 import type { CoverageStatus, DataTier, Finding, PriorityBand, Report, Severity } from './types.js';
 
 const BAND_LABELS: Record<PriorityBand, string> = { 'act-now': 'Act now', plan: 'Plan', monitor: 'Monitor' };
@@ -80,27 +81,53 @@ function chunk<T>(items: T[], size: number): T[][] {
   return rows;
 }
 
-export function drawCoverSection(cursor: Cursor, report: Report): void {
+/** Largest box a brand logo is scaled into on the cover, in points. */
+const LOGO_BOX = { width: 160, height: 48 };
+
+export async function drawCoverSection(cursor: Cursor, report: Report): Promise<void> {
   cursor.y = PAGE.height - PAGE.marginTop - 40;
+  const brand = cursor.brand;
 
-  drawText(cursor, 'QuantumShield', {
-    font: cursor.fonts.bold,
-    size: 14,
-    color: COLORS.accent,
-  });
-  cursor.y -= 26;
+  if (brand?.logo) {
+    const image =
+      brand.logo.type === 'png' ? await cursor.doc.embedPng(brand.logo.bytes) : await cursor.doc.embedJpg(brand.logo.bytes);
+    const scale = Math.min(LOGO_BOX.width / image.width, LOGO_BOX.height / image.height);
+    const w = image.width * scale;
+    const h = image.height * scale;
+    // Top-aligned with where the wordmark text would sit.
+    cursor.page.drawImage(image, { x: cursor.x, y: cursor.y + 12 - h, width: w, height: h });
+    cursor.y -= h - 12 + 26;
+  } else {
+    drawText(cursor, brand?.displayName ?? 'QuantumShield', {
+      font: cursor.fonts.bold,
+      size: 14,
+      color: cursor.colors.accent,
+    });
+    cursor.y -= 26;
+  }
 
-  drawText(cursor, 'Post-Quantum Readiness Report', {
-    font: cursor.fonts.bold,
-    size: FONT.h1,
-    color: COLORS.ink,
-  });
-  cursor.y -= 36;
+  for (const line of wrapText(brand?.reportTitle ?? DEFAULT_REPORT_TITLE, cursor.fonts.bold, FONT.h1, contentWidth())) {
+    drawText(cursor, line, {
+      font: cursor.fonts.bold,
+      size: FONT.h1,
+      color: cursor.colors.ink,
+    });
+    cursor.y -= FONT.h1 * 1.15;
+  }
+  cursor.y -= 36 - FONT.h1 * 1.15;
+
+  if (brand?.coverNote) {
+    drawParagraph(cursor, fillBrandText(brand.coverNote, { orgName: report.org.orgName }), {
+      size: FONT.body,
+      color: cursor.colors.muted,
+      spaceAfter: 10,
+    });
+  }
 
   drawParagraph(
     cursor,
     report.summary.postureSentence,
-    { size: FONT.lead, color: COLORS.inkSoft, spaceAfter: 20, leading: 1.45 },
+    { size: FONT.lead, color: cursor.colors.inkSoft, spaceAfter: 20, leading: 1.45 },
   );
 
   const w = contentWidth();
@@ -136,8 +163,8 @@ export function drawCoverSection(cursor: Cursor, report: Report): void {
   const boxHeight = paddingTop + paddingBottom + rowHeights.reduce((sum, height) => sum + height, 0) + rowGap * Math.max(rows.length - 1, 0);
 
   drawRect(cursor, w, boxHeight, {
-    color: COLORS.panel,
-    borderColor: COLORS.hairline,
+    color: cursor.colors.panel,
+    borderColor: cursor.colors.hairline,
     borderWidth: 0.5,
   });
 
@@ -150,7 +177,7 @@ export function drawCoverSection(cursor: Cursor, report: Report): void {
         y: rowTop,
         size: FONT.micro,
         font: cursor.fonts.bold,
-        color: COLORS.muted,
+        color: cursor.colors.muted,
       });
 
       cell.lines.forEach((line, lineIdx) => {
@@ -159,7 +186,7 @@ export function drawCoverSection(cursor: Cursor, report: Report): void {
           y: rowTop - labelGap - lineIdx * valueLineHeight,
           size: FONT.h3,
           font: cursor.fonts.bold,
-          color: COLORS.ink,
+          color: cursor.colors.ink,
         });
       });
     });
@@ -174,7 +201,7 @@ export function drawCoverSection(cursor: Cursor, report: Report): void {
 
   drawHeading(cursor, 'Deadlines', { size: FONT.h3, spaceAfter: 6 });
   for (const line of deadlineSummaryLines(report)) {
-    drawParagraph(cursor, line, { size: FONT.body, color: COLORS.inkSoft });
+    drawParagraph(cursor, line, { size: FONT.body, color: cursor.colors.inkSoft });
   }
   spacer(cursor, 10);
 
@@ -184,7 +211,7 @@ export function drawCoverSection(cursor: Cursor, report: Report): void {
     drawParagraph(
       cursor,
       `Act now: ${pc['act-now']}   ·   Plan: ${pc.plan}   ·   Monitor: ${pc.monitor}. Ranked by how long the data at stake must stay secret plus how long the fix takes, against the year a quantum computer could break it.`,
-      { size: FONT.body, color: COLORS.inkSoft, spaceAfter: 10 },
+      { size: FONT.body, color: cursor.colors.inkSoft, spaceAfter: 10 },
     );
   }
 
@@ -194,7 +221,7 @@ export function drawCoverSection(cursor: Cursor, report: Report): void {
     drawPill(cursor, 'HNDL exposure', COLORS.critical, COLORS.white);
     const pillHeight = FONT.small + 6;
     cursor.y -= pillHeight + 8;
-    drawParagraph(cursor, msg, { color: COLORS.inkSoft, size: FONT.body });
+    drawParagraph(cursor, msg, { color: cursor.colors.inkSoft, size: FONT.body });
   }
 }
 
@@ -268,7 +295,7 @@ function drawSeverityBar(cursor: Cursor, report: Report): void {
       y: cursor.y - 7,
       size: FONT.small,
       font: cursor.fonts.regular,
-      color: COLORS.inkSoft,
+      color: cursor.colors.inkSoft,
     });
     legendX += measureText(label, cursor.fonts.regular, FONT.small) + 28;
   }
@@ -282,12 +309,12 @@ export function drawExecutiveSummary(cursor: Cursor, report: Report): void {
   drawParagraph(
     cursor,
     `This report inventories cryptographic assets discovered in the Salesforce organization "${report.org.orgName}" and evaluates each against the post-quantum transition timelines published by ENISA, BSI, NCSC-NL, and the NIST PQC standards (FIPS 203/204/205).`,
-    { spaceAfter: 10, color: COLORS.inkSoft },
+    { spaceAfter: 10, color: cursor.colors.inkSoft },
   );
 
   drawParagraph(cursor, report.summary.postureSentence, {
     size: FONT.lead,
-    color: COLORS.ink,
+    color: cursor.colors.ink,
     spaceAfter: 14,
     leading: 1.45,
   });
@@ -302,14 +329,14 @@ export function drawExecutiveSummary(cursor: Cursor, report: Report): void {
       const p = f.priority!;
       drawParagraph(cursor, `${p.rank}. [${BAND_LABELS[p.band]}] ${f.title} — ${f.asset.name}. ${p.reason}`, {
         x: PAGE.marginX + 6,
-        color: COLORS.inkSoft,
+        color: cursor.colors.inkSoft,
         size: FONT.small,
         leading: 1.4,
       });
     }
     const assumptions = assumptionsSentence(report);
     if (assumptions) {
-      drawParagraph(cursor, assumptions, { size: FONT.small, color: COLORS.muted, spaceAfter: 4, leading: 1.4 });
+      drawParagraph(cursor, assumptions, { size: FONT.small, color: cursor.colors.muted, spaceAfter: 4, leading: 1.4 });
     }
     const dp = report.dataProfile;
     if (dp) {
@@ -317,7 +344,7 @@ export function drawExecutiveSummary(cursor: Cursor, report: Report): void {
       drawParagraph(
         cursor,
         `Data sensitivity: ${dp.entries.filter((e) => e.sources.includes('classification') || e.sources.includes('compliance')).length} classified fields, ${bySource('shield')} Shield-encrypted fields and ${bySource('default')} standard objects with best-practice defaults. The most sensitive data found is ${TIER_TEXT[dp.orgTier]}; integrations are assumed to carry it unless the reader said otherwise. ${dp.note ?? ''}`,
-        { size: FONT.small, color: COLORS.muted, spaceAfter: 12, leading: 1.4 },
+        { size: FONT.small, color: cursor.colors.muted, spaceAfter: 12, leading: 1.4 },
       );
     }
   }
@@ -336,7 +363,7 @@ export function drawExecutiveSummary(cursor: Cursor, report: Report): void {
     if (count === 0) continue;
     drawParagraph(cursor, `• ${label} — ${count}`, {
       x: PAGE.marginX + 6,
-      color: COLORS.inkSoft,
+      color: cursor.colors.inkSoft,
     });
   }
   spacer(cursor, 8);
@@ -346,13 +373,13 @@ export function drawExecutiveSummary(cursor: Cursor, report: Report): void {
   if (enabled.length === 0) {
     drawParagraph(cursor, 'No vertical overlays enabled.', {
       x: PAGE.marginX + 6,
-      color: COLORS.muted,
+      color: cursor.colors.muted,
     });
   } else {
     for (const o of enabled) {
       drawParagraph(cursor, `• ${o.label}`, {
         x: PAGE.marginX + 6,
-        color: COLORS.inkSoft,
+        color: cursor.colors.inkSoft,
       });
     }
   }
@@ -365,7 +392,7 @@ const COVERAGE_STATUS_LABELS: Record<CoverageStatus, string> = {
   skipped: 'SKIPPED',
 };
 
-function coverageStatusColor(status: CoverageStatus) {
+function coverageStatusColor(cursor: Cursor, status: CoverageStatus) {
   switch (status) {
     case 'failed':
       return COLORS.critical;
@@ -374,7 +401,7 @@ function coverageStatusColor(status: CoverageStatus) {
     case 'skipped':
       return COLORS.medium;
     default:
-      return COLORS.inkSoft;
+      return cursor.colors.inkSoft;
   }
 }
 
@@ -389,7 +416,7 @@ function drawCoverageList(cursor: Cursor, report: Report): void {
       const count = report.summary.byCategory[c];
       drawParagraph(cursor, `• ${CATEGORY_LABELS[c] ?? c} — ${count} finding${count === 1 ? '' : 's'}`, {
         x: PAGE.marginX + 6,
-        color: COLORS.inkSoft,
+        color: cursor.colors.inkSoft,
       });
     }
     return;
@@ -403,7 +430,7 @@ function drawCoverageList(cursor: Cursor, report: Report): void {
       drawParagraph(cursor, `• ${cov.label} — ${counts}`, {
         x: PAGE.marginX + indent,
         maxWidth: contentWidth() - indent,
-        color: COLORS.inkSoft,
+        color: cursor.colors.inkSoft,
       });
       continue;
     }
@@ -413,7 +440,7 @@ function drawCoverageList(cursor: Cursor, report: Report): void {
       {
         x: PAGE.marginX + indent,
         maxWidth: contentWidth() - indent,
-        color: coverageStatusColor(cov.status),
+        color: coverageStatusColor(cursor, cov.status),
         font: cursor.fonts.bold,
       },
     );
@@ -422,7 +449,7 @@ function drawCoverageList(cursor: Cursor, report: Report): void {
         x: PAGE.marginX + detailIndent,
         maxWidth: contentWidth() - detailIndent,
         size: FONT.small,
-        color: COLORS.muted,
+        color: cursor.colors.muted,
       });
     }
   }
@@ -447,8 +474,8 @@ function drawCoverageWarning(cursor: Cursor, note: string): void {
   ensureSpace(cursor, boxHeight + 8);
   drawRect(cursor, contentWidth(), boxHeight, {
     x: PAGE.marginX,
-    color: COLORS.accentSoft,
-    borderColor: COLORS.accent,
+    color: cursor.colors.accentSoft,
+    borderColor: cursor.colors.accent,
     borderWidth: 0.75,
   });
   let lineY = cursor.y - pad - noteSize;
@@ -474,7 +501,7 @@ export function drawFindingsRegister(cursor: Cursor, report: Report): void {
     ranked
       ? 'Sorted by priority — most urgent first. Each finding traces to at least one primary source document.'
       : 'Sorted by regulatory deadline — earliest first. Each finding traces to at least one primary source document.',
-    { size: FONT.small, color: COLORS.muted, spaceAfter: 12 },
+    { size: FONT.small, color: cursor.colors.muted, spaceAfter: 12 },
   );
 
   const sorted = [...report.findings].sort((a, b) => {
@@ -523,13 +550,13 @@ function drawFindingCard(cursor: Cursor, f: Finding): void {
     drawPill(
       cursor,
       POSTURE_LABELS[f.migrationPosture],
-      COLORS.ink,
+      cursor.colors.ink,
       COLORS.white,
       pillX,
       pillY,
     ) + 6;
   if (f.hndlExposure) {
-    drawPill(cursor, 'HNDL', COLORS.accent, COLORS.white, pillX, pillY);
+    drawPill(cursor, 'HNDL', cursor.colors.accent, COLORS.white, pillX, pillY);
   }
   cursor.y -= 30;
 
@@ -537,7 +564,7 @@ function drawFindingCard(cursor: Cursor, f: Finding): void {
     drawText(cursor, line, {
       font: cursor.fonts.bold,
       size: FONT.h3,
-      color: COLORS.ink,
+      color: cursor.colors.ink,
       x: innerX,
     });
     cursor.y -= FONT.h3 * 1.3;
@@ -547,7 +574,7 @@ function drawFindingCard(cursor: Cursor, f: Finding): void {
     drawText(cursor, line, {
       font: cursor.fonts.regular,
       size: FONT.small,
-      color: COLORS.muted,
+      color: cursor.colors.muted,
       x: innerX,
     });
     cursor.y -= FONT.small * 1.5;
@@ -568,7 +595,7 @@ function drawFindingCard(cursor: Cursor, f: Finding): void {
   cursor.x = innerX;
   drawParagraph(cursor, f.rationale, {
     size: FONT.small,
-    color: COLORS.inkSoft,
+    color: cursor.colors.inkSoft,
     maxWidth: innerWidth,
     leading: 1.4,
     x: innerX,
@@ -578,7 +605,7 @@ function drawFindingCard(cursor: Cursor, f: Finding): void {
   drawText(cursor, 'Sources', {
     font: cursor.fonts.bold,
     size: FONT.micro,
-    color: COLORS.muted,
+    color: cursor.colors.muted,
     x: innerX,
   });
   cursor.y -= FONT.micro * 1.6;
@@ -586,7 +613,7 @@ function drawFindingCard(cursor: Cursor, f: Finding): void {
     const txt = `• ${c.sourceId} — ${c.title}${c.section ? `, ${c.section}` : ''} (${c.jurisdiction}, v${c.documentVersion})`;
     drawParagraph(cursor, txt, {
       size: FONT.micro,
-      color: COLORS.inkSoft,
+      color: cursor.colors.inkSoft,
       x: innerX + 4,
       maxWidth: innerWidth - 4,
       leading: 1.4,
@@ -595,7 +622,7 @@ function drawFindingCard(cursor: Cursor, f: Finding): void {
 
   cursor.y -= 6;
   cursor.x = PAGE.marginX;
-  drawHairline(cursor, COLORS.hairline);
+  drawHairline(cursor, cursor.colors.hairline);
 }
 
 function drawKeyValue(cursor: Cursor, x: number, totalWidth: number, key: string, value: string): void {
@@ -605,7 +632,7 @@ function drawKeyValue(cursor: Cursor, x: number, totalWidth: number, key: string
     y: cursor.y,
     size: FONT.micro,
     font: cursor.fonts.bold,
-    color: COLORS.muted,
+    color: cursor.colors.muted,
   });
   const lines = wrapText(value, cursor.fonts.regular, FONT.small, totalWidth - labelWidth);
   let lineY = cursor.y;
@@ -615,7 +642,7 @@ function drawKeyValue(cursor: Cursor, x: number, totalWidth: number, key: string
       y: lineY,
       size: FONT.small,
       font: cursor.fonts.regular,
-      color: COLORS.ink,
+      color: cursor.colors.ink,
     });
     lineY -= FONT.small * 1.35;
   }
@@ -659,7 +686,7 @@ export function drawRegulatoryAppendix(cursor: Cursor, report: Report): void {
   drawParagraph(
     cursor,
     'Findings mapped to each enabled regulatory overlay. A finding may map to multiple requirements.',
-    { size: FONT.small, color: COLORS.muted, spaceAfter: 14 },
+    { size: FONT.small, color: cursor.colors.muted, spaceAfter: 14 },
   );
 
   for (const overlay of enabled) {
@@ -667,7 +694,7 @@ export function drawRegulatoryAppendix(cursor: Cursor, report: Report): void {
     const matched = report.findings.filter((f) => f.overlayIds?.includes(overlay.id));
     if (matched.length === 0) {
       drawParagraph(cursor, 'No findings mapped to this overlay.', {
-        color: COLORS.muted,
+        color: cursor.colors.muted,
         size: FONT.small,
         spaceAfter: 10,
       });
@@ -675,7 +702,7 @@ export function drawRegulatoryAppendix(cursor: Cursor, report: Report): void {
     }
     for (const f of matched) {
       drawParagraph(cursor, `• ${f.title} — ${f.asset.name}`, {
-        color: COLORS.inkSoft,
+        color: cursor.colors.inkSoft,
         size: FONT.small,
         x: PAGE.marginX + 6,
         maxWidth: contentWidth() - 6,
@@ -695,43 +722,55 @@ export function drawMethodology(cursor: Cursor, report: Report): void {
     gen.mode === 'cli'
       ? `This report was generated by ${gen.name} v${gen.version} running as the qshield command-line tool on the operator's machine, reusing the operator's locally authenticated Salesforce CLI (sf) session. All API calls travel directly from that machine to the customer's Salesforce instance. No organizational data is transmitted to ${gen.name} servers or any third party.`
       : `This report was generated by ${gen.name} v${gen.version} executing entirely in the browser. The customer authenticates to their Salesforce organization via the OAuth 2.0 authorization-code flow with PKCE; all subsequent API calls travel directly from the browser to the customer's Salesforce instance. No organizational data is transmitted to ${gen.name} servers or any third party.`;
-  drawParagraph(cursor, approach, { color: COLORS.inkSoft, spaceAfter: 10 });
+  drawParagraph(cursor, approach, { color: cursor.colors.inkSoft, spaceAfter: 10 });
 
   drawHeading(cursor, 'Scope', { size: FONT.h3, spaceAfter: 4 });
   drawParagraph(
     cursor,
     'Read-only scans of metadata and configuration only: certificates, Connected Apps, Named & External Credentials, Remote Site Settings, SSO configurations, Shield Platform Encryption policy, Apex cryptographic call sites, session and login settings, and installed managed packages.',
-    { color: COLORS.inkSoft, spaceAfter: 8 },
+    { color: cursor.colors.inkSoft, spaceAfter: 8 },
   );
   drawParagraph(
     cursor,
     'Out of scope: record data, field values, attachment bodies, Salesforce-managed TLS termination, third-party infrastructure, and any cryptography the customer cannot directly control.',
-    { color: COLORS.inkSoft, spaceAfter: 10 },
+    { color: cursor.colors.inkSoft, spaceAfter: 10 },
   );
 
   drawHeading(cursor, 'Severity derivation', { size: FONT.h3, spaceAfter: 4 });
   drawParagraph(
     cursor,
     'Severity is fixed by the rule case that matched, as written in the open rule catalog; it is not computed from the org\'s data. The same asset always gets the same severity. Priority (below) adds the org\'s data context.',
-    { color: COLORS.inkSoft, spaceAfter: 10 },
+    { color: cursor.colors.inkSoft, spaceAfter: 10 },
   );
 
   drawHeading(cursor, 'Priority', { size: FONT.h3, spaceAfter: 4 });
   drawParagraph(
     cursor,
     'An adversary can record encrypted traffic today and decrypt it once a quantum computer breaks the key exchange that protected it (harvest now, decrypt later). Data is therefore already at risk when the years it must stay secret, plus the years the migration takes, add up to more than the years left until such a computer exists. Each finding is scored that way: its shelf life comes from the most sensitive data the asset touches (field classification, compliance categories and Shield-encrypted fields read from the org, or best-practice defaults for standard objects); its migration time comes from the finding\'s effort. A positive margin is Act now, a margin within three years is Plan, the rest is Monitor. Signatures and digests cannot be harvested, so only migration time counts for them. Anything weak or non-compliant today is Act now regardless, and is listed first. A fix only Salesforce can make (post-quantum key exchange on outbound callouts) is at most Plan, because the customer can only limit what is sent; a managed package’s own cryptography is Monitor, because only its vendor can change it. Field classification is read from metadata only, never from record data, and only for fields visible to the scanning user.',
-    { color: COLORS.inkSoft, spaceAfter: 6 },
+    { color: cursor.colors.inkSoft, spaceAfter: 6 },
   );
   const assumptions = assumptionsSentence(report);
-  if (assumptions) drawParagraph(cursor, assumptions, { color: COLORS.inkSoft, spaceAfter: 10 });
+  if (assumptions) drawParagraph(cursor, assumptions, { color: cursor.colors.inkSoft, spaceAfter: 10 });
 
   drawHeading(cursor, 'Source document versions', { size: FONT.h3, spaceAfter: 4 });
   for (const sv of report.sourceVersions) {
     drawParagraph(cursor, `• ${sv.sourceId} — v${sv.documentVersion} (retrieved ${sv.retrievedAt})`, {
-      color: COLORS.inkSoft,
+      color: cursor.colors.inkSoft,
       size: FONT.small,
       x: PAGE.marginX + 6,
     });
+  }
+
+  if (cursor.brand) {
+    // Colophon: a white-labelled report still names the tool that made it.
+    spacer(cursor, 12);
+    drawHairline(cursor);
+    spacer(cursor, FONT.micro + 4);
+    drawParagraph(
+      cursor,
+      `Generated with ${report.generator.name} v${report.generator.version} (Open Systems Foundation), open source under the Apache License 2.0: github.com/OpenSystemsFoundation/quantum-shield. Prepared and published by ${cursor.brand.displayName}${cursor.brand.homepage ? ` (${cursor.brand.homepage.replace(/^https:\/\//, '')})` : ''}.`,
+      { size: FONT.micro, color: cursor.colors.muted, leading: 1.4 },
+    );
   }
 }
 
@@ -742,7 +781,7 @@ export function drawCbomAppendix(cursor: Cursor, report: Report): void {
   drawParagraph(
     cursor,
     'Machine-readable inventory of every cryptographic asset discovered. The JSON export follows CycloneDX CBOM conventions and can be ingested by GRC tooling.',
-    { size: FONT.small, color: COLORS.muted, spaceAfter: 12 },
+    { size: FONT.small, color: cursor.colors.muted, spaceAfter: 12 },
   );
 
   const headers = ['Asset', 'Type', 'Algorithm', 'Key', 'PQ-safe'];
@@ -766,7 +805,7 @@ export function drawCbomAppendix(cursor: Cursor, report: Report): void {
         y: cursor.y - rowHeight + 4,
         width: contentWidth(),
         height: rowHeight,
-        color: COLORS.panel,
+        color: cursor.colors.panel,
       });
     }
     let x = startX + 4;
@@ -778,7 +817,7 @@ export function drawCbomAppendix(cursor: Cursor, report: Report): void {
           y: cursor.y - 8 - lineIdx * lineHeight,
           size: FONT.small,
           font,
-          color: bold ? COLORS.muted : COLORS.ink,
+          color: bold ? cursor.colors.muted : cursor.colors.ink,
         });
       });
       x += colWidths[i];

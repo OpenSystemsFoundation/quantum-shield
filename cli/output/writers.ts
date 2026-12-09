@@ -3,6 +3,7 @@ import path from 'node:path';
 import { buildCbomJson, buildFindingsCsv, renderReportPdf } from '../../src/lib/pdf/index.js';
 import { buildVexJson } from '../../src/lib/pdf/vex.js';
 import type { Report } from '../../src/lib/pdf/types.js';
+import type { ResolvedBrand } from '../../src/lib/brand/types.js';
 
 export type OutputFormat = 'pdf' | 'cbom' | 'vex' | 'csv' | 'json';
 
@@ -10,6 +11,8 @@ export interface WriteOptions {
   outDir: string;
   prefix?: string;
   formats: OutputFormat[];
+  /** Brand pack for the PDF. CBOM, VEX, CSV and JSON stay unbranded. */
+  brand?: ResolvedBrand;
 }
 
 export interface WriteResult {
@@ -40,9 +43,10 @@ async function writeOne(
   format: OutputFormat,
   outDir: string,
   prefix: string,
+  brand?: ResolvedBrand,
 ): Promise<WriteResult> {
   if (format === 'pdf') {
-    const bytes = await renderReportPdf(report);
+    const bytes = await renderReportPdf(report, { brand });
     const file = path.join(outDir, `${prefix}.pdf`);
     await writeFile(file, bytes);
     return { path: file, format, bytes: bytes.byteLength };
@@ -98,7 +102,7 @@ export async function writeReportOutputs(report: Report, opts: WriteOptions): Pr
 
   for (const format of opts.formats) {
     try {
-      written.push(await writeOne(report, format, opts.outDir, prefix));
+      written.push(await writeOne(report, format, opts.outDir, prefix, opts.brand));
     } catch (err) {
       failed.push({ format, error: (err as Error).message ?? String(err) });
     }

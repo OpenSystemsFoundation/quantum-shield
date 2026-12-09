@@ -68,6 +68,8 @@ qshield scan --quiet                                        # suppress scanner p
 qshield scan --json --fail-on high                          # one JSON result on stdout; exit 4 on high or critical
 qshield doctor                                              # check Node, sf CLI and the target org before scanning
 qshield orgs                                                # list orgs the sf CLI knows
+qshield scan --brand ./my-brand                             # white-label the PDF with a brand pack
+qshield brand check ./my-brand --out sample.pdf             # validate a brand pack and render a sample
 qshield --version                                           # print the version
 qshield help scan                                           # all scan flags
 ```
@@ -85,6 +87,15 @@ qshield help scan                                           # all scan flags
 | `20` | Scan aborted, or every requested output format failed to write. |
 
 These codes are a stable contract: new codes may be added, existing ones never change meaning.
+
+### Brand packs (white-label reports)
+
+Partners, consultancies and internal security teams can hand out the PDF in
+their own house style: a folder with a `brand.json`, a logo and optional fonts,
+loaded with `--brand <dir>` or `QSHIELD_BRAND`. Severity colours, findings and
+the machine-readable outputs stay the same, and the PDF still names
+QuantumShield as the tool that made it. See [docs/brand-packs.md](./docs/brand-packs.md)
+and the [example pack](./examples/brand-pack).
 
 ## Use with AI agents
 

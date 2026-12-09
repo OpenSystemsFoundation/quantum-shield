@@ -5,8 +5,8 @@ import type {
   Report,
   Severity,
 } from '../types.js';
-import { CITATIONS } from '@lib/rules/citations.js';
-import { GENERATED_OVERLAYS, GENERATED_SOURCE_VERSIONS } from '@lib/rules/regulations.generated.js';
+import { CITATIONS } from '../../rules/citations.js';
+import { GENERATED_OVERLAYS, GENERATED_SOURCE_VERSIONS } from '../../rules/regulations.generated.js';
 
 const {
   BSI_TR_02102_1: BSI_TR_02102,

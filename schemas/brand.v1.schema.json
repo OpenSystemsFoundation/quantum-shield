@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/OpenSystemsFoundation/quantum-shield/blob/main/schemas/brand.v1.schema.json",
+  "title": "QuantumShield brand pack (qshield.brand/v1)",
+  "description": "brand.json of a QuantumShield brand pack. Validate a pack with: qshield brand check <dir>. See docs/brand-packs.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "displayName"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Editor hint only; ignored by qshield."
+    },
+    "schema": {
+      "const": "qshield.brand/v1"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[^\\r\\n]*$",
+      "description": "Brand name. Cover wordmark when there is no logo, PDF author, footer fallback."
+    },
+    "reportTitle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[^\\r\\n]*$",
+      "description": "Cover title. Default: Post-Quantum Readiness Report."
+    },
+    "homepage": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$",
+      "description": "Shown in the colophon."
+    },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Hex colours. Severity colours are fixed and cannot be branded.",
+      "properties": {
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Wordmark, HNDL pill, callout border."
+        },
+        "ink": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Headings and body text."
+        },
+        "panel": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Cover facts box and table stripes."
+        },
+        "callout": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Callout box fill."
+        },
+        "hairline": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Rules and borders."
+        }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regular",
+        "bold"
+      ],
+      "properties": {
+        "regular": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._\\-/ ]+$",
+          "description": "TrueType/OpenType file inside the pack."
+        },
+        "bold": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._\\-/ ]+$",
+          "description": "TrueType/OpenType file inside the pack."
+        }
+      }
+    },
+    "logo": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._\\-/ ]+$",
+      "description": "PNG or JPEG inside the pack, ideally 1200 px wide or more. SVG is not supported."
+    },
+    "coverNote": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\r\\n]*$",
+      "description": "Line under the cover title. {orgName} is replaced by the org name."
+    },
+    "footer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[^\\r\\n]*$",
+      "description": "Left part of every page footer. Default: displayName."
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Settings for the quantumshield agent skill. Plain settings, not prompt text.",
+      "properties": {
+        "defaultRegions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "US",
+              "EU",
+              "NL",
+              "DE",
+              "FR",
+              "UK",
+              "INTL"
+            ]
+          },
+          "description": "Default --region values (also used by qshield scan)."
+        },
+        "defaultOverlays": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gdpr",
+              "nis2",
+              "dora",
+              "eidas2",
+              "pci-dss-4",
+              "hipaa",
+              "cmmc",
+              "swift-csp"
+            ]
+          },
+          "description": "Default --overlay values (also used by qshield scan)."
+        },
+        "outputDir": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]*$",
+          "description": "Default output folder. ~, {orgAlias} and {date} are expanded (also used by qshield scan)."
+        },
+        "contact": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]*$",
+          "description": "Who the customer contacts about the report."
+        },
+        "onSiteRules": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$"
+          },
+          "description": "Short fixed rules the agent follows on site."
+        },
+        "reportSkill": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "description": "Optional skill the agent offers for an editable report."
+        }
+      }
+    }
+  }
+}

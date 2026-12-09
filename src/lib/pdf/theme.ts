@@ -1,4 +1,5 @@
-import { rgb } from 'pdf-lib';
+import { rgb, type RGB } from 'pdf-lib';
+import type { BrandColorKey } from '../brand/types.js';
 import type { Severity } from './types.js';
 
 export const PAGE = {
@@ -23,6 +24,36 @@ export const COLORS = {
   medium: rgb(0.71, 0.506, 0.0),
   low: rgb(0.165, 0.498, 0.384),
 };
+
+export type Palette = Record<keyof typeof COLORS, RGB>;
+
+/** Brand colour token → the palette entry it replaces. */
+const BRAND_TO_PALETTE: Record<BrandColorKey, keyof typeof COLORS> = {
+  accent: 'accent',
+  ink: 'ink',
+  panel: 'panel',
+  callout: 'accentSoft',
+  hairline: 'hairline',
+};
+
+export function hexToRgb(hex: string): RGB {
+  const n = Number.parseInt(hex.replace(/^#/, ''), 16);
+  return rgb(((n >> 16) & 0xff) / 255, ((n >> 8) & 0xff) / 255, (n & 0xff) / 255);
+}
+
+/**
+ * The report palette with a brand pack's colours applied. Severity colours
+ * (critical/high/medium/low) are never overridden, so a critical finding
+ * looks the same in every edition.
+ */
+export function paletteFor(colors: Partial<Record<BrandColorKey, string>> = {}): Palette {
+  const palette: Palette = { ...COLORS };
+  for (const [key, hex] of Object.entries(colors) as Array<[BrandColorKey, string]>) {
+    const target = BRAND_TO_PALETTE[key];
+    if (target && hex) palette[target] = hexToRgb(hex);
+  }
+  return palette;
+}
 
 export const FONT = {
   body: 10,

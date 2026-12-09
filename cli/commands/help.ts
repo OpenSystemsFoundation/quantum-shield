@@ -10,6 +10,7 @@ COMMANDS
   scan        Scan an authenticated org and write PDF + CBOM + VEX + CSV + JSON
   orgs        List orgs authenticated via the Salesforce CLI
   doctor      Check Node, the sf CLI and authenticated orgs before a scan
+  brand       Check a brand pack (white-label PDF reports)
   version     Print the qshield version (also --version, -v)
   help        Show this message
 
@@ -59,6 +60,11 @@ FLAGS
                                        today's public-key crypto (default: 2030).
                                        Findings are ranked act-now / plan / monitor
                                        by data shelf life + fix time vs this year.
+  --brand <dir>                        White-label the PDF with a brand pack folder
+                                       (also QSHIELD_BRAND). The pack's agent defaults
+                                       fill in --region, --overlay and --out when
+                                       those flags are not given. CBOM, VEX, CSV
+                                       and JSON stay unbranded.
   --allow-partial                      Exit 0 even when some categories could not be
                                        fully scanned (coverage 'partial' or 'failed').
                                        For CI pipelines that accept partial coverage.
@@ -115,6 +121,27 @@ FLAGS
 Exit 0 when ready to scan, 10 when sf is missing or no usable org is found.
 `;
 
+const BRAND = `qshield brand — white-label the PDF report with a brand pack
+
+USAGE
+  qshield brand check [<dir>] [--out sample.pdf] [--json]
+
+A brand pack is a folder with a brand.json (schema qshield.brand/v1) and the
+logo and font files it names. 'brand check' validates it and renders the demo
+report with it, so a broken pack fails here instead of at a customer.
+Without <dir> it checks --brand <dir> or the QSHIELD_BRAND folder.
+
+FLAGS
+  --out, -O <file.pdf>    Keep the sample report for a visual check.
+  --json                  Print the result as JSON (qshield.brand-check/v1),
+                          including the pack's agent settings.
+  --help, -h              Show this message.
+
+Use a pack with:  qshield scan --brand <dir>   or   QSHIELD_BRAND=<dir> qshield scan
+Format reference: docs/brand-packs.md and schemas/brand.v1.schema.json.
+Exit 0 when the pack is valid, 2 when it is not (error code BRAND_INVALID).
+`;
+
 const VERSION = `qshield version — print the qshield version
 
 USAGE
@@ -149,6 +176,7 @@ const TOPICS: Record<string, string> = {
   scan: SCAN,
   orgs: ORGS,
   doctor: DOCTOR,
+  brand: BRAND,
   version: VERSION,
 };
 

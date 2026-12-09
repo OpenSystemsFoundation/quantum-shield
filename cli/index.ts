@@ -4,11 +4,12 @@ import { scanCommand } from './commands/scan.js';
 import { orgsCommand } from './commands/orgs.js';
 import { doctorCommand } from './commands/doctor.js';
 import { versionCommand } from './commands/version.js';
+import { brandCommand } from './commands/brand.js';
 import { helpCommand, HELP_TOPICS } from './commands/help.js';
 import { EXIT } from './exitCodes.js';
 import { writeJsonError } from './output/json.js';
 
-const COMMANDS = ['scan', 'orgs', 'doctor', 'version', 'help'];
+const COMMANDS = ['scan', 'orgs', 'doctor', 'brand', 'version', 'help'];
 const rawArgs = argv.slice(2);
 const wantsJson = rawArgs.includes('--json');
 
@@ -26,6 +27,8 @@ async function main(): Promise<number> {
       return orgsCommand(parsed);
     case 'doctor':
       return doctorCommand(parsed);
+    case 'brand':
+      return brandCommand(parsed);
     case 'version':
       return versionCommand(wantsJson);
     case 'help': {

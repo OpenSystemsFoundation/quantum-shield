@@ -6,6 +6,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — brand packs (white-label PDF reports)
+
+- **`--brand <dir>` / `QSHIELD_BRAND`.** `qshield scan` can white-label the
+  PDF with a brand pack: a folder with a `brand.json` (`qshield.brand/v1`),
+  a PNG or JPEG logo and optional TrueType/OpenType fonts. The pack sets the
+  cover logo or wordmark, report title, a cover note, the page footer, the
+  PDF author and five palette colours. Severity colours never change.
+  Without a pack, output is unchanged.
+- **Honest provenance.** CBOM, OpenVEX, CSV and JSON stay unbranded; the
+  PDF's Creator names QuantumShield and its version, and a branded PDF ends
+  its methodology with a "Generated with QuantumShield" colophon.
+- **`qshield brand check [<dir>]`** validates a pack, reads its files and
+  renders a sample report (`--out sample.pdf`), so a broken pack fails before
+  a customer visit. `--json` prints `qshield.brand-check/v1`, including the
+  pack's `agent` settings. A bad pack exits 2 with error code `BRAND_INVALID`.
+- **Agent defaults.** A pack's optional `agent` section sets default regions,
+  overlays and output folder for `qshield scan`, plus a contact, on-site
+  rules and an optional report skill for the agent skill.
+- JSON schema in `schemas/brand.v1.schema.json`, format reference in
+  `docs/brand-packs.md`, example in `examples/brand-pack/`. The
+  `qshield.scan-result/v1` result gains a `brand` field (null when unbranded).
+
 ### Changed — landing page and sample report
 
 - **Plainer landing page.** One line on what it does, a three-step quickstart,

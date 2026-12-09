@@ -27,4 +27,5 @@ export type ErrorCode =
   | 'AUTH_FAILED'
   | 'SF_CLI_MISSING'
   | 'SCAN_ABORTED'
+  | 'BRAND_INVALID'
   | 'INTERNAL';
