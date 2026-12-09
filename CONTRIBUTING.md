@@ -120,11 +120,14 @@ copyright. Only submit work you have the right to contribute.
 
 ## Releases
 
-Maintainers cut releases by bumping `version` in `package.json` and
-`QSHIELD_VERSION` in `packages/engine/src/version.ts`, moving the `[Unreleased]` changelog
-entries under the new version, and pushing a `vX.Y.Z` tag. The release
-workflow builds the site, generates a CycloneDX SBOM, attests build
-provenance, and publishes the GitHub Release.
+Maintainers cut a release with a pull request that bumps the version in every
+`package.json` and `QSHIELD_VERSION` in `packages/engine/src/version.ts`, and
+moves the `[Unreleased]` changelog entries under the new version. Merging it
+releases: `publish-npm.yml` sees a version that is not on npm yet, publishes
+`@opensf/qshield` with provenance, tags the commit `vX.Y.Z`, and runs the
+release workflow, which builds the site, generates a CycloneDX SBOM, attests
+build provenance and publishes the GitHub Release. No tag needs pushing by
+hand.
 
 ### Verifying a release
 

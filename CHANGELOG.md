@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Releases happen on merge.** Merging a version bump to `main` publishes
+  `@opensf/qshield` to npm, tags the commit `vX.Y.Z` and creates the GitHub
+  Release. Pushing a tag by hand is no longer needed.
+
 ## [0.1.1] — 2026-12-09
 
 First release published from CI with npm trusted publishing and provenance.

@@ -138,11 +138,12 @@ npm run qshield -- scan --target-org <alias>
   `packages/engine`, `packages/cli`, `apps/web`) and `QSHIELD_VERSION` in
   `packages/engine/src/version.ts` together (`npm version <x.y.z>
   --workspaces --include-workspace-root --no-git-tag-version` does the
-  package.json files), move the changelog entries under the new version,
-  merge, then push a `vX.Y.Z` tag. `.github/workflows/release.yml` builds the
+  package.json files) and move the changelog entries under the new version,
+  in one PR. Merging it is the release: `.github/workflows/publish-npm.yml`
+  runs on every push to `main`, and when the CLI version is not on npm yet it
+  publishes `@opensf/qshield` with trusted publishing (no token), creates the
+  `vX.Y.Z` tag and calls `.github/workflows/release.yml`, which builds the
   site, generates a CycloneDX SBOM, attests build provenance, and publishes a
-  GitHub Release. `.github/workflows/publish-npm.yml` publishes
-  `@opensf/qshield` to npm with trusted publishing (no token). The tag must
-  match every version.
+  GitHub Release. Do not push release tags by hand.
 - Security issues follow `SECURITY.md`; never discuss an unfixed vulnerability
   in a public issue or pull request.
