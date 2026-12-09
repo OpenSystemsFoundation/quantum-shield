@@ -1,6 +1,6 @@
 {
   "name": "@opensf/qshield-web",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -23,7 +23,7 @@
     "comlink": "^4.4.2",
     "idb": "^8.0.4",
     "svelte": "^5.59.2",
-    "@opensf/qshield-engine": "0.1.0"
+    "@opensf/qshield-engine": "*"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
