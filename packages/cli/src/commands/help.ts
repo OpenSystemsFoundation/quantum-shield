@@ -11,6 +11,7 @@ COMMANDS
   orgs        List orgs authenticated via the Salesforce CLI
   doctor      Check Node, the sf CLI and authenticated orgs before a scan
   brand       Check a brand pack (white-label PDF reports)
+  skill       Install the bundled agent skill for Claude Code and other agents
   version     Print the qshield version (also --version, -v)
   help        Show this message
 
@@ -19,8 +20,8 @@ exactly one JSON document (the result, or a qshield.error/v1 envelope), and
 progress goes to stderr.
 
 FOR AI AGENTS
-  The repo ships an agent skill at .agents/skills/quantumshield/SKILL.md.
-  Typical loop:
+  'qshield skill install' copies the matching agent skill to
+  ~/.claude/skills/quantumshield (--project: ./.claude/skills). Typical loop:
       qshield doctor --json
       qshield scan --target-org <alias> --json --fail-on high
   then read topFindings and coverage from stdout and the files it lists.
@@ -142,6 +143,23 @@ Format reference: docs/brand-packs.md and schemas/brand.v1.schema.json.
 Exit 0 when the pack is valid, 2 when it is not (error code BRAND_INVALID).
 `;
 
+const SKILL = `qshield skill — install the bundled agent skill
+
+USAGE
+  qshield skill install [--project | --dir <skills-dir>] [--json]
+
+Copies the quantumshield skill that ships with this qshield version, so the
+skill and the CLI always match. An existing quantumshield skill there is
+replaced; run it again after upgrading qshield.
+
+FLAGS
+  (none)               Install to ~/.claude/skills/quantumshield.
+  --project            Install to ./.claude/skills/quantumshield instead.
+  --dir <skills-dir>   Install into another skills folder, e.g. .agents/skills.
+  --json               Print the result as JSON (qshield.skill-install/v1).
+  --help, -h           Show this message.
+`;
+
 const VERSION = `qshield version — print the qshield version
 
 USAGE
@@ -177,6 +195,7 @@ const TOPICS: Record<string, string> = {
   orgs: ORGS,
   doctor: DOCTOR,
   brand: BRAND,
+  skill: SKILL,
   version: VERSION,
 };
 

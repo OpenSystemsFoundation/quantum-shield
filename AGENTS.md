@@ -93,7 +93,9 @@ builder, and OpenVEX/report output code under `packages/engine/src/`.
   `examples/brand-pack/`) white-label the PDF only. Keep severity colours,
   machine-readable outputs and the QuantumShield provenance unbranded.
 - `.agents/skills/quantumshield/SKILL.md` is the user-facing agent skill for
-  running `qshield` (`.claude/skills/quantumshield` is a symlink to it). Keep
+  running `qshield` and a full engagement with it (`.claude/skills/quantumshield`
+  is a symlink to it). The npm package ships a copy, installed with
+  `qshield skill install`; edit only the `.agents` original. Keep
   it in step with CLI flags, exit codes (`packages/cli/src/exitCodes.ts`) and the
   `qshield.scan-result/v1` / `qshield.error/v1` JSON shapes: add fields, never
   rename or remove them.

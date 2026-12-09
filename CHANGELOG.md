@@ -6,6 +6,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed — engagement-ready agent skill
+
+- **The `quantumshield` skill covers a whole engagement**: intake (which org,
+  never production by guesswork; regions and overlays; consent before
+  `--probe-tls`), readiness, scan, a plain-language explanation with the
+  harvest-now-decrypt-later angle and this quarter's actions, delivery of the
+  files, and a hand-over summary. It reads an active brand pack's `agent`
+  settings through `qshield brand check --json`, as defaults that can only
+  make it more careful.
+- **`qshield skill install`** copies the skill that ships with the CLI to
+  `~/.claude/skills/quantumshield` (`--project`, or `--dir <skills-dir>`), so
+  skill and CLI versions always match, also without a clone.
+- Fixed the skill's description of `priority.marginYears`: positive means
+  exposed, negative is slack.
+
 ### Changed — npm workspaces and a published CLI package
 
 - **The CLI is an npm package: `@opensf/qshield`.** esbuild bundles the CLI
