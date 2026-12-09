@@ -1,16 +1,25 @@
 name: Release
 
-# Push a tag like v0.2.0 (matching package.json) to publish a GitHub Release
-# with the built site, the source tarball and a CycloneDX SBOM, each with a
-# signed build-provenance attestation (verify with `gh attestation verify`).
-# The same tag publishes the CLI to npm: see publish-npm.yml.
+# Publishes a GitHub Release with the built site, the source tarball and a
+# CycloneDX SBOM, each with a signed build-provenance attestation (verify with
+# `gh attestation verify`).
+#
+# Normally called by publish-npm.yml after a version bump lands on main and
+# the CLI is published (a tag pushed by a workflow cannot trigger this one by
+# itself). Pushing a vX.Y.Z tag by hand still works, but does not publish to npm.
 
 on:
   push:
     tags: ['v*.*.*']
+  workflow_call:
+    inputs:
+      tag:
+        description: The vX.Y.Z tag to release (must already exist)
+        required: true
+        type: string
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -28,6 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -37,7 +47,7 @@ jobs:
 
       - name: Tag matches every package.json and version.ts
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: node scripts/check-versions.mjs "$TAG"
 
       - name: Install dependencies
@@ -52,7 +62,7 @@ jobs:
 
       - name: Package release assets
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           mkdir -p release
           tar -czf "release/quantum-shield-${TAG}-site.tar.gz" -C apps/web/dist .
@@ -70,8 +80,8 @@ jobs:
         id: sbom-attestation
         uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
-          subject-path: release/quantum-shield-${{ github.ref_name }}-site.tar.gz
-          sbom-path: release/quantum-shield-${{ github.ref_name }}.cdx.json
+          subject-path: release/quantum-shield-${{ inputs.tag || github.ref_name }}-site.tar.gz
+          sbom-path: release/quantum-shield-${{ inputs.tag || github.ref_name }}.cdx.json
 
       # Also ship the signed Sigstore bundles as release assets, so the
       # signatures travel with the downloads (and OpenSSF Scorecard's
@@ -79,7 +89,7 @@ jobs:
       # `gh attestation verify <file> --bundle <bundle> --repo <owner/repo>`.
       - name: Add attestation bundles to the release assets
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
           PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
           SBOM_BUNDLE: ${{ steps.sbom-attestation.outputs.bundle-path }}
         run: |
@@ -89,7 +99,7 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           gh release create "$TAG" release/* \
             --repo "$GITHUB_REPOSITORY" \
