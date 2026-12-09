@@ -1,0 +1,79 @@
+name: Publish to npm
+
+# Push a tag like v0.2.0 to publish packages/cli as @opensf/qshield.
+#
+# Trusted publishing: npm verifies this workflow's GitHub OIDC token, so there
+# is no npm token in the repository. On npmjs.com, @opensf/qshield → Settings →
+# Trusted Publisher → GitHub Actions is set to: organization
+# OpenSystemsFoundation, repository quantum-shield, workflow publish-npm.yml,
+# environment npm. Provenance is generated automatically for this public repo.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  # A manual run does everything except the real publish.
+  workflow_dispatch:
+
+concurrency:
+  group: publish-npm-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Test, pack and publish @opensf/qshield
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Add required reviewers to this environment in the repository settings
+    # to approve each publish by hand.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC token for npm trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - name: Use npm 11
+        run: npm install -g npm@11 --no-audit --no-fund
+
+      - name: Versions agree (tag, package.json files, version.ts)
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node scripts/check-versions.mjs "$TAG"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Pack and smoke-test
+        run: |
+          (cd packages/cli && npm pack --pack-destination "$RUNNER_TEMP")
+          mkdir "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/opensf-qshield-*.tgz
+          npx qshield --version
+          npx qshield brand check "$GITHUB_WORKSPACE/examples/brand-pack" --json
+          npx qshield skill install --dir "$RUNNER_TEMP/skills" --json
+
+      - name: Publish
+        if: github.ref_type == 'tag'
+        working-directory: packages/cli
+        run: npm publish --access public
+
+      - name: Publish (dry run)
+        if: github.ref_type != 'tag'
+        working-directory: packages/cli
+        run: npm publish --access public --dry-run

@@ -1,0 +1,31 @@
+{
+  "$schema": "../../schemas/brand.v1.schema.json",
+  "schema": "qshield.brand/v1",
+  "displayName": "Example Co",
+  "reportTitle": "Post-Quantum Readiness Report",
+  "homepage": "https://example.com",
+  "colors": {
+    "accent": "#0F766E",
+    "ink": "#0F2A2E",
+    "panel": "#F4F7F6",
+    "callout": "#E6F2EF",
+    "hairline": "#DCE3E1"
+  },
+  "fonts": {
+    "regular": "fonts/Inter-Regular.ttf",
+    "bold": "fonts/Inter-SemiBold.ttf"
+  },
+  "logo": "logo.png",
+  "coverNote": "Prepared by Example Co for {orgName}",
+  "footer": "example.com · Confidential",
+  "agent": {
+    "defaultRegions": ["EU"],
+    "defaultOverlays": ["gdpr", "nis2"],
+    "outputDir": "~/qshield-reports/{orgAlias}-{date}",
+    "contact": "Example Co security team, security@example.com",
+    "onSiteRules": [
+      "Output stays on the customer machine",
+      "Ask before --probe-tls"
+    ]
+  }
+}

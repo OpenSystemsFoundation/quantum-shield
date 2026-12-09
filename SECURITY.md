@@ -64,9 +64,9 @@ issue before disclosing it publicly; we ask for no more than 90 days.
 
 In scope:
 
-- The `qshield` CLI and the shared scan engine under `src/lib/` and `cli/`.
+- The `qshield` CLI and the shared scan engine under `packages/engine/src/` and `packages/cli/src/`.
 - The static browser app and the hosted site, including its Content Security
-  Policy and security headers (`public/_headers`).
+  Policy and security headers (`apps/web/public/_headers`).
 - Generated artifacts (PDF, CycloneDX CBOM, OpenVEX, CSV, JSON), for example
   injection from crafted org metadata.
 - The build, CI and release workflows under `.github/`.

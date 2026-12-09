@@ -3,13 +3,14 @@ import path from 'node:path';
 
 export default defineConfig({
   test: {
-    include: ['src/**/*.test.ts', 'cli/**/*.test.ts'],
-    exclude: ['tests/e2e/**', 'node_modules/**'],
+    include: ['packages/*/src/**/*.test.ts', 'apps/web/src/**/*.test.ts'],
+    exclude: ['apps/web/tests/e2e/**', '**/node_modules/**'],
   },
   resolve: {
     alias: {
-      '@lib': path.resolve(__dirname, 'src/lib'),
-      '@components': path.resolve(__dirname, 'src/components'),
+      // Web-only modules (browser OAuth, IndexedDB, scan worker client).
+      '@lib': path.resolve(import.meta.dirname, 'apps/web/src/lib'),
+      '@components': path.resolve(import.meta.dirname, 'apps/web/src/components'),
     },
   },
 });

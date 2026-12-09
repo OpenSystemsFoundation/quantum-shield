@@ -6,6 +6,63 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] — 2026-12-09
+
+First release, published to npm as `@opensf/qshield`.
+
+### Changed — engagement-ready agent skill
+
+- **The `quantumshield` skill covers a whole engagement**: intake (which org,
+  never production by guesswork; regions and overlays; consent before
+  `--probe-tls`), readiness, scan, a plain-language explanation with the
+  harvest-now-decrypt-later angle and this quarter's actions, delivery of the
+  files, and a hand-over summary. It reads an active brand pack's `agent`
+  settings through `qshield brand check --json`, as defaults that can only
+  make it more careful.
+- **`qshield skill install`** copies the skill that ships with the CLI to
+  `~/.claude/skills/quantumshield` (`--project`, or `--dir <skills-dir>`), so
+  skill and CLI versions always match, also without a clone.
+- Fixed the skill's description of `priority.marginYears`: positive means
+  exposed, negative is slack.
+
+### Changed — npm workspaces and a published CLI package
+
+- **The CLI is an npm package: `@opensf/qshield`.** esbuild bundles the CLI
+  and the engine into one file with no runtime dependencies, so installing
+  the CLI no longer pulls in Astro, Svelte or browser libraries. Install with
+  `npm install -g @opensf/qshield` or run `npx -y @opensf/qshield`.
+  `npx github:OpenSystemsFoundation/quantum-shield` no longer works.
+- **Workspace layout.** `packages/engine` (scan engine, rules, report
+  builders, rule and regulation Markdown), `packages/cli` (the CLI) and
+  `apps/web` (the Astro site). Root scripts keep their names. The site now
+  builds to `apps/web/dist`, and `wrangler.jsonc` points there.
+- **Publishing.** Pushing a `vX.Y.Z` tag publishes the CLI to npm from
+  `.github/workflows/publish-npm.yml` with trusted publishing (GitHub OIDC,
+  no npm token) and provenance. CI packs the CLI and smoke-tests it from a
+  clean install on every pull request.
+
+### Added — brand packs (white-label PDF reports)
+
+- **`--brand <dir>` / `QSHIELD_BRAND`.** `qshield scan` can white-label the
+  PDF with a brand pack: a folder with a `brand.json` (`qshield.brand/v1`),
+  a PNG or JPEG logo and optional TrueType/OpenType fonts. The pack sets the
+  cover logo or wordmark, report title, a cover note, the page footer, the
+  PDF author and five palette colours. Severity colours never change.
+  Without a pack, output is unchanged.
+- **Honest provenance.** CBOM, OpenVEX, CSV and JSON stay unbranded; the
+  PDF's Creator names QuantumShield and its version, and a branded PDF ends
+  its methodology with a "Generated with QuantumShield" colophon.
+- **`qshield brand check [<dir>]`** validates a pack, reads its files and
+  renders a sample report (`--out sample.pdf`), so a broken pack fails before
+  a customer visit. `--json` prints `qshield.brand-check/v1`, including the
+  pack's `agent` settings. A bad pack exits 2 with error code `BRAND_INVALID`.
+- **Agent defaults.** A pack's optional `agent` section sets default regions,
+  overlays and output folder for `qshield scan`, plus a contact, on-site
+  rules and an optional report skill for the agent skill.
+- JSON schema in `schemas/brand.v1.schema.json`, format reference in
+  `docs/brand-packs.md`, example in `examples/brand-pack/`. The
+  `qshield.scan-result/v1` result gains a `brand` field (null when unbranded).
+
 ### Changed — landing page and sample report
 
 - **Plainer landing page.** One line on what it does, a three-step quickstart,
@@ -356,11 +413,9 @@ comparing against older reports.
   check that the committed generated rule/regulation tables are fresh was
   added, plus a job timeout and cancellation of superseded runs.
 
-## [0.1.0] — 2026-08-13
+### Production-readiness wave (August 2026)
 
-First versioned release: the production-readiness wave.
-
-### Added
+#### Added
 
 - **Coverage model.** Every scan category (and the TLS probe) now records an
   explicit status — `scanned` / `partial` / `failed` / `skipped` — in
@@ -387,7 +442,7 @@ First versioned release: the production-readiness wave.
 - `generator` metadata ({name, version, mode: cli|browser}) stamped into
   reports from the single version source `src/lib/version.ts`.
 
-### Changed
+#### Changed
 
 - **Browser OAuth** switched from the deprecated implicit grant to
   authorization code + PKCE, matching the External Client App setup the wizard
@@ -419,7 +474,7 @@ First versioned release: the production-readiness wave.
   ARCHITECTURE feature claims/threat model, install-guide OAuth scopes and
   propagation notes, repository links to `OpenSystemsFoundation/quantum-shield`).
 
-### Fixed
+#### Fixed
 
 - CLI scans failed on Salesforce CLI 2.x, which redacts the access token in
   `sf org display` — added the `sf org auth show-access-token` fallback.
@@ -430,14 +485,14 @@ First versioned release: the production-readiness wave.
 - PDF rendering no longer crashes on non-Latin org/asset names (Unicode-safe
   text rendering instead of WinAnsi-only fonts).
 
-### Removed
+#### Removed
 
 - `jsforce` dependency (unused at runtime; its advisory chain included a
   critical `websocket-driver` finding).
 - Google Fonts CDN links (replaced by self-hosted fonts).
 - `/dev/pdf-preview` from production builds (still available in `astro dev`).
 
-### Security
+#### Security
 
 - `npm audit` reduced from 16 advisories (10 high) to 5 (1 low, 2 moderate,
   2 high); the remainder are dev-toolchain findings whose fixes require the

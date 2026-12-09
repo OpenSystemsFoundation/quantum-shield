@@ -8,7 +8,7 @@
 
 ## Checklist
 
-- [ ] `npx tsc --noEmit -p tsconfig.json`, `npx tsc --noEmit -p tsconfig.cli.json`, `npm test` and `npm run build` pass locally
+- [ ] `npx tsc --noEmit -p packages/engine`, `npx tsc --noEmit -p packages/cli`, `npm run check`, `npm test` and `npm run build` pass locally
 - [ ] Tests added or updated for rule, scanner, CLI or artifact changes
 - [ ] `CHANGELOG.md` updated under `[Unreleased]` for user-visible changes
 - [ ] Docs updated where behaviour or claims changed (`README.md`, `ARCHITECTURE.md`, site pages)

@@ -1,0 +1,24 @@
+{
+  "name": "@opensf/qshield-engine",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "QuantumShield scan engine, rule catalog and report builders (PDF, CBOM, OpenVEX, CSV). Shared by the CLI and the web app; not published on its own.",
+  "exports": {
+    "./pdf": "./src/pdf/index.ts",
+    "./priority": "./src/priority/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "sync:regulations": "node scripts/sync-regulations.mjs",
+    "capture:scan-fixtures": "tsx scripts/capture-scan-fixtures.mjs"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "gray-matter": "^4.0.3"
+  }
+}
