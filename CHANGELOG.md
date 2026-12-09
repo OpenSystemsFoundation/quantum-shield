@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-09
+
+First release published from CI with npm trusted publishing and provenance.
+
+### Fixed
+
+- **`qshield` command in the npm package.** npm 11 drops a `bin` entry
+  written as `./bin/qshield.mjs` when it publishes, so a package published
+  from the release workflow would have installed without the `qshield`
+  command. The entry is now `bin/qshield.mjs`, and the publish workflow fails
+  if npm has to correct `package.json` at publish time.
+
 ## [0.1.0] — 2026-12-09
 
 First release, published to npm as `@opensf/qshield`.
