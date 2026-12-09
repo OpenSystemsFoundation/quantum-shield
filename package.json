@@ -7,49 +7,37 @@
   "engines": {
     "node": ">=22.23.4"
   },
+  "workspaces": [
+    "packages/engine",
+    "packages/cli",
+    "apps/web"
+  ],
   "bin": {
-    "qshield": "./bin/qshield.mjs"
+    "qshield": "./packages/cli/bin/qshield.mjs"
   },
   "scripts": {
-    "sync:regulations": "node scripts/sync-regulations.mjs",
-    "capture:scan-fixtures": "tsx scripts/capture-scan-fixtures.mjs --target-org quantum-shield",
-    "design:lint": "node scripts/lint-design-md.mjs DESIGN.md",
-    "predev": "npm run sync:regulations",
-    "dev": "astro dev --host localhost --port 4321",
-    "prebuild": "npm run sync:regulations",
-    "build": "astro build",
-    "prepreview": "npm run sync:regulations",
-    "preview": "astro preview --host localhost --port 4321",
-    "astro": "astro",
-    "precheck": "npm run sync:regulations",
-    "check": "astro check",
+    "sync:regulations": "npm run --silent sync:regulations -w @opensf/qshield-engine",
+    "capture:scan-fixtures": "npm run capture:scan-fixtures -w @opensf/qshield-engine --",
+    "design:lint": "node apps/web/scripts/lint-design-md.mjs DESIGN.md",
+    "dev": "npm run dev -w @opensf/qshield-web",
+    "build": "npm run build -w @opensf/qshield-web",
+    "build:cli": "npm run build -w @opensf/qshield",
+    "preview": "npm run preview -w @opensf/qshield-web",
+    "astro": "npm run astro -w @opensf/qshield-web --",
+    "check": "npm run check -w @opensf/qshield-web",
+    "typecheck": "npm run sync:regulations && tsc --noEmit -p packages/engine && tsc --noEmit -p packages/cli && npm run check",
     "pretest": "npm run sync:regulations",
     "test": "vitest run",
     "pretest:watch": "npm run sync:regulations",
     "test:watch": "vitest",
-    "pretest:e2e": "npm run sync:regulations",
-    "test:e2e": "playwright test",
+    "test:e2e": "npm run test:e2e -w @opensf/qshield-web",
     "preqshield": "npm run sync:regulations",
-    "qshield": "tsx cli/index.ts"
-  },
-  "dependencies": {
-    "@astrojs/mdx": "^8.1.6",
-    "@astrojs/svelte": "^9.1.6",
-    "@pdf-lib/fontkit": "^1.1.1",
-    "astro": "^7.4.13",
-    "comlink": "^4.4.2",
-    "idb": "^8.0.4",
-    "pdf-lib": "^1.17.1",
-    "svelte": "^5.59.2",
-    "tsx": "^4.23.15"
+    "qshield": "tsx packages/cli/src/index.ts"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
-    "@google/design.md": "^0.4.0",
-    "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.7",
     "fast-check": "^4.11.0",
-    "gray-matter": "^4.0.3",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.0",
     "vitest": "^5.1.2"
   },

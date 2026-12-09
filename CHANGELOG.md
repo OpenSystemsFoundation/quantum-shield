@@ -6,6 +6,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed — npm workspaces and a published CLI package
+
+- **The CLI is an npm package: `@opensf/qshield`.** esbuild bundles the CLI
+  and the engine into one file with no runtime dependencies, so installing
+  the CLI no longer pulls in Astro, Svelte or browser libraries. Install with
+  `npm install -g @opensf/qshield` or run `npx -y @opensf/qshield`.
+  `npx github:OpenSystemsFoundation/quantum-shield` no longer works.
+- **Workspace layout.** `packages/engine` (scan engine, rules, report
+  builders, rule and regulation Markdown), `packages/cli` (the CLI) and
+  `apps/web` (the Astro site). Root scripts keep their names. The site now
+  builds to `apps/web/dist`, and `wrangler.jsonc` points there.
+- **Publishing.** Pushing a `vX.Y.Z` tag publishes the CLI to npm from
+  `.github/workflows/publish-npm.yml` with trusted publishing (GitHub OIDC,
+  no npm token) and provenance. CI packs the CLI and smoke-tests it from a
+  clean install on every pull request.
+
 ### Added — brand packs (white-label PDF reports)
 
 - **`--brand <dir>` / `QSHIELD_BRAND`.** `qshield scan` can white-label the

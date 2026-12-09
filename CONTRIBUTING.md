@@ -21,7 +21,7 @@ By taking part you agree to follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
   [Design principles](#design-principles) before proposing something that
   changes that.
 - **Improve the docs**: `README.md`, `ARCHITECTURE.md`, the `/install` and
-  `/security` pages, and the rule and regulation pages under `src/content/`.
+  `/security` pages, and the rule and regulation pages under `packages/engine/content/`.
 
 ## Development setup
 
@@ -50,8 +50,9 @@ Run the same checks CI runs:
 
 ```sh
 npm run sync:regulations             # regenerate rule/regulation tables
-npx tsc --noEmit -p tsconfig.json    # typecheck web + engine
-npx tsc --noEmit -p tsconfig.cli.json  # typecheck the CLI
+npx tsc --noEmit -p packages/engine  # typecheck the engine
+npx tsc --noEmit -p packages/cli     # typecheck the CLI
+npm run check                        # typecheck the web app
 npm test                             # unit tests
 npm run build                        # production build
 ```
@@ -78,9 +79,9 @@ Also run, when relevant:
 
 ### Rules and regulatory sources
 
-Rules live in `src/content/rules/*.md` and regulatory sources in
-`src/content/regulations/*.md`. The YAML frontmatter is the source of truth:
-the build turns it into the tables under `src/lib/rules/`. When you add or
+Rules live in `packages/engine/content/rules/*.md` and regulatory sources in
+`packages/engine/content/regulations/*.md`. The YAML frontmatter is the source of truth:
+the build turns it into the tables under `packages/engine/src/rules/`. When you add or
 change a rule:
 
 - cite at least one primary source (NIST, NSA, BSI, ANSSI, NCSC, ENISA, the
@@ -120,7 +121,7 @@ copyright. Only submit work you have the right to contribute.
 ## Releases
 
 Maintainers cut releases by bumping `version` in `package.json` and
-`QSHIELD_VERSION` in `src/lib/version.ts`, moving the `[Unreleased]` changelog
+`QSHIELD_VERSION` in `packages/engine/src/version.ts`, moving the `[Unreleased]` changelog
 entries under the new version, and pushing a `vX.Y.Z` tag. The release
 workflow builds the site, generates a CycloneDX SBOM, attests build
 provenance, and publishes the GitHub Release.

@@ -12,7 +12,7 @@ with two user-facing paths:
   and demos.
 
 Both paths share the TypeScript scan engine, rule catalog, PDF renderer, CBOM
-builder, and OpenVEX/report output code under `src/lib/`.
+builder, and OpenVEX/report output code under `packages/engine/src/`.
 
 ## Agent Operating Rules
 
@@ -22,20 +22,20 @@ builder, and OpenVEX/report output code under `src/lib/`.
   Connected App, no backend proxy, and no write access to Salesforce orgs.
 - Do not edit generated files directly unless the generator is also updated.
   Generated files include:
-  - `src/lib/rules/rule-catalog.generated.ts`
-  - `src/lib/rules/regulations.generated.ts`
-  - `src/lib/scan/fixtures/liveOrgSnapshot.generated.ts`
+  - `packages/engine/src/rules/rule-catalog.generated.ts`
+  - `packages/engine/src/rules/regulations.generated.ts`
+  - `packages/engine/src/scan/fixtures/liveOrgSnapshot.generated.ts`
 - Treat `DESIGN.md` as the design-system contract for visual work. If changing
   colors, typography, spacing, corner radius, component styling, or UI tone,
   update `DESIGN.md` and run `npm run design:lint`.
 - Before broad copy or UX changes, check the relevant pages/components:
-  - Landing: `src/pages/index.astro`
-  - Install guide: `src/pages/install.astro`
-  - Security page: `src/pages/security.astro`
-  - Browser setup wizard: `src/components/ConnectWizard.svelte`
-  - App overview: `src/components/AppShell.svelte`
-  - Scan flow: `src/components/ScanView.svelte`
-  - Report flow: `src/components/ReportView.svelte`
+  - Landing: `apps/web/src/pages/index.astro`
+  - Install guide: `apps/web/src/pages/install.astro`
+  - Security page: `apps/web/src/pages/security.astro`
+  - Browser setup wizard: `apps/web/src/components/ConnectWizard.svelte`
+  - App overview: `apps/web/src/components/AppShell.svelte`
+  - Scan flow: `apps/web/src/components/ScanView.svelte`
+  - Report flow: `apps/web/src/components/ReportView.svelte`
 - Keep public claims aligned across `README.md`, `ARCHITECTURE.md`, app copy,
   and generated regulation/rule content.
 - Do not weaken the privacy/security posture for convenience. Any feature that
@@ -56,11 +56,11 @@ builder, and OpenVEX/report output code under `src/lib/`.
   root, while `salesforce/sfdx-project.json` serves the self-contained scratch-org
   workspace under `salesforce/`. Keep both; keep their `packageDirectories`
   consistent.
-- `public/fonts/` holds the self-hosted woff2 fonts and `fonts.css`; pages load
+- `apps/web/public/fonts/` holds the self-hosted woff2 fonts and `fonts.css`; pages load
   fonts only from there (no font CDNs — see `DESIGN.md`).
-- `public/_headers` is the Cloudflare static-assets security-header config (CSP etc.).
+- `apps/web/public/_headers` is the Cloudflare static-assets security-header config (CSP etc.).
   `script-src` has no `'unsafe-inline'`: the `csp-inline-hashes` integration
-  (last in `astro.config.mjs`, logic in `scripts/csp-inline-hashes.mjs`) hashes
+  (last in `astro.config.mjs`, logic in `apps/web/scripts/csp-inline-hashes.mjs`) hashes
   every inline `<script>` in the built HTML and writes the `'sha256-…'` sources
   into `dist/_headers`. Never add inline event handlers (`onclick="…"`); the
   build fails on them. The `/security` page describes the policy — change them
@@ -70,13 +70,31 @@ builder, and OpenVEX/report output code under `src/lib/`.
   leave the Cloudflare `NODE_VERSION` build variable unset (it would override
   the file). Public build values live in the committed `.env.production`; do
   not duplicate them as Cloudflare build variables either.
-- `src/lib/version.ts` is the single source of truth for the tool version; CI
-  fails if it disagrees with `package.json`'s `version`.
-- `cli/` is excluded from `tsconfig.json`; typecheck it with
-  `npx tsc --noEmit -p tsconfig.cli.json`.
+- The repo is an npm workspace with three parts:
+  - `packages/engine` (`@opensf/qshield-engine`, private): scanners, rules,
+    prioritisation, brand packs and the report builders, plus the rule and
+    regulation Markdown under `packages/engine/content/`. Pure TypeScript, no
+    browser or Node-only code. Import it as `@opensf/qshield-engine/<path>`.
+  - `packages/cli` (`@opensf/qshield`, published to npm): the `qshield` CLI.
+    `npm run build:cli` bundles CLI and engine into one dependency-free
+    `dist/qshield.mjs`; in a clone, `bin/qshield.mjs` falls back to running the
+    TypeScript sources through tsx.
+  - `apps/web` (`@opensf/qshield-web`, private): the Astro/Svelte site, with
+    browser-only modules (OAuth, IndexedDB, scan worker) under
+    `apps/web/src/lib/`, imported as `@lib/...`.
+  Root scripts (`npm run build`, `npm test`, `npm run qshield`, …) delegate to
+  the right workspace. `wrangler.jsonc` serves `apps/web/dist`.
+- `packages/engine/src/version.ts` is the single source of truth for the tool
+  version; `scripts/check-versions.mjs` (CI) fails if any `package.json`
+  disagrees with it.
+- Typecheck each part on its own: `npx tsc --noEmit -p packages/engine`,
+  `npx tsc --noEmit -p packages/cli`, `npm run check` (web).
+- Brand packs (`docs/brand-packs.md`, `schemas/brand.v1.schema.json`,
+  `examples/brand-pack/`) white-label the PDF only. Keep severity colours,
+  machine-readable outputs and the QuantumShield provenance unbranded.
 - `.agents/skills/quantumshield/SKILL.md` is the user-facing agent skill for
   running `qshield` (`.claude/skills/quantumshield` is a symlink to it). Keep
-  it in step with CLI flags, exit codes (`cli/exitCodes.ts`) and the
+  it in step with CLI flags, exit codes (`packages/cli/src/exitCodes.ts`) and the
   `qshield.scan-result/v1` / `qshield.error/v1` JSON shapes: add fields, never
   rename or remove them.
 
@@ -89,8 +107,10 @@ npm install
 npm run sync:regulations
 npm run design:lint
 npm run check
-npx tsc --noEmit -p tsconfig.cli.json
+npx tsc --noEmit -p packages/engine
+npx tsc --noEmit -p packages/cli
 npm test
+npm run build:cli
 npm run build
 npm run test:e2e
 npm run qshield -- help
@@ -106,16 +126,21 @@ npm run qshield -- scan --target-org <alias>
   the touched area.
 - For browser UX changes, run `npm run build` and relevant Playwright tests.
 - For CLI changes, run the relevant `npm run qshield -- ...` command and unit
-  tests for `cli/` or shared scanner code.
+  tests for `packages/cli/src/` or shared scanner code.
 - If verification cannot run, say so and why in the pull request description.
 
 ## Releases
 
 - Record user-visible changes under `## [Unreleased]` in `CHANGELOG.md`.
-- To release: bump `version` in `package.json` and `QSHIELD_VERSION` in
-  `src/lib/version.ts` together, move the changelog entries under the new
-  version, merge, then push a `vX.Y.Z` tag. `.github/workflows/release.yml`
-  builds the site, generates a CycloneDX SBOM, attests build provenance, and
-  publishes a GitHub Release. The tag must match `package.json`.
+- To release: bump `version` in all four `package.json` files (root,
+  `packages/engine`, `packages/cli`, `apps/web`) and `QSHIELD_VERSION` in
+  `packages/engine/src/version.ts` together (`npm version <x.y.z>
+  --workspaces --include-workspace-root --no-git-tag-version` does the
+  package.json files), move the changelog entries under the new version,
+  merge, then push a `vX.Y.Z` tag. `.github/workflows/release.yml` builds the
+  site, generates a CycloneDX SBOM, attests build provenance, and publishes a
+  GitHub Release. `.github/workflows/publish-npm.yml` publishes
+  `@opensf/qshield` to npm with trusted publishing (no token). The tag must
+  match every version.
 - Security issues follow `SECURITY.md`; never discuss an unfixed vulnerability
   in a public issue or pull request.

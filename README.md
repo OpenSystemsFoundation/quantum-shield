@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./public/favicon.svg" alt="QuantumShield logo" width="96" height="96">
+  <img src="./apps/web/public/favicon.svg" alt="QuantumShield logo" width="96" height="96">
 </p>
 
 # QuantumShield
@@ -18,7 +18,7 @@ One TypeScript scan engine, two front-ends:
 
 Both produce the same artifacts: a PDF executive report, a CycloneDX v1.6 CBOM, an OpenVEX document, a findings CSV, and a raw report JSON. Every artifact records **per-category coverage** (`scanned` / `partial` / `failed` / `skipped`), so "we could not check" is never presented as "clean."
 
-QuantumShield is beta software distributed **from source**: it is not published to npm. Install is `git clone` + `npm install`, or run it straight from GitHub with `npx -y github:OpenSystemsFoundation/quantum-shield` (see below).
+QuantumShield is beta software. The CLI is published to npm as [`@opensf/qshield`](https://www.npmjs.com/package/@opensf/qshield): one self-contained file with no runtime dependencies (the web app is not part of it). You can also run it from a clone.
 
 ---
 
@@ -31,16 +31,14 @@ QuantumShield is beta software distributed **from source**: it is not published 
 ## CLI quickstart (recommended)
 
 ```sh
-# one-time — install is from source for the beta
-git clone https://github.com/OpenSystemsFoundation/quantum-shield.git
-cd quantum-shield
-npm install
+# one-time
+npm install -g @opensf/qshield
 
 # authenticate your org once with the Salesforce CLI
 sf org login web --alias prod-eu
 
 # scan
-npm run qshield -- scan --target-org prod-eu --probe-tls --region NL,EU
+qshield scan --target-org prod-eu --probe-tls --region NL,EU
 
 # outputs land in ./qshield-out/
 #   qshield-<org>-<timestamp>.pdf
@@ -50,11 +48,7 @@ npm run qshield -- scan --target-org prod-eu --probe-tls --region NL,EU
 #   qshield-<org>-<timestamp>.report.json
 ```
 
-No clone needed for a one-off run (the first run downloads and caches the package, roughly 30 seconds):
-
-```sh
-npx -y github:OpenSystemsFoundation/quantum-shield scan --target-org prod-eu
-```
+For a one-off run without installing, use `npx -y @opensf/qshield scan --target-org prod-eu`. From a clone, `npm install` and then `npm run qshield -- scan --target-org prod-eu`.
 
 ### Useful flags
 
@@ -112,18 +106,18 @@ A typical agent loop:
 
 ```sh
 npm run --silent qshield -- doctor --json                          # in a clone (use --silent to keep npm's banner off stdout)
-npx -y github:OpenSystemsFoundation/quantum-shield doctor --json   # anywhere else
+npx -y @opensf/qshield doctor --json                               # anywhere else
 qshield scan --target-org my-scratch --json --fail-on high
 ```
 
-### Global install
+### Install from a clone
 
 ```sh
-npm install -g .
-qshield scan -o prod-eu --region NL,EU --probe-tls
+npm install
+npm install -g ./packages/cli     # or: npm run build:cli, then use packages/cli/bin/qshield.mjs
 ```
 
-Note: `npm install -g .` **symlinks** the checkout — the global `qshield` command resolves its dependencies from the clone's `node_modules`. If you move or delete the clone, the global command breaks; re-run `npm install -g .` from the new location.
+`npm install -g ./packages/cli` **symlinks** the checkout. Without a built bundle it runs the TypeScript sources through the clone's `tsx`, so if you move or delete the clone the global command breaks; re-run it from the new location, or install the npm package instead.
 
 ---
 
@@ -171,9 +165,9 @@ Coverage semantics: every category ends a scan as `scanned`, `partial` (some que
 - **Cryptographic Bill of Materials:** OWASP CycloneDX v1.6 (ECMA-424), schema-valid, with `cryptoProperties` populated for each crypto asset.
 - **Exploitability:** OpenVEX v0.2.0, one statement per finding, consumable by Grype, Trivy, and Dependency-Track.
 - **NIST PQC:** FIPS 203 (ML-KEM / Kyber), FIPS 204 (ML-DSA / Dilithium), FIPS 205 (SLH-DSA / SPHINCS+).
-- **Regulatory sources** (25 of them, each as a canonical Markdown file under `src/content/regulations/`): NIST SP 800-131A r2 (Rev. 3 is still a draft), SP 800-52 r2, SP 800-53 r5, SP 800-57 Pt1 r5, IR 8547 (final, October 2026); NSA CNSA 2.0; BSI TR-02102; NCSC-NL PQC factsheet; ANSSI PQC; NCSC-UK PQC; ENISA PQC 2024; NIS Cooperation Group PQC roadmap; GDPR Art. 32; NIS 2 Art. 21; DORA Art. 9; eIDAS 2; PCI DSS 4.0; HIPAA Security Rule; CMMC 2.0; SWIFT CSP; FTC Safeguards Rule. Salesforce's own PQC white paper (March 2026) is included as a vendor reference.
+- **Regulatory sources** (25 of them, each as a canonical Markdown file under `packages/engine/content/regulations/`): NIST SP 800-131A r2 (Rev. 3 is still a draft), SP 800-52 r2, SP 800-53 r5, SP 800-57 Pt1 r5, IR 8547 (final, October 2026); NSA CNSA 2.0; BSI TR-02102; NCSC-NL PQC factsheet; ANSSI PQC; NCSC-UK PQC; ENISA PQC 2024; NIS Cooperation Group PQC roadmap; GDPR Art. 32; NIS 2 Art. 21; DORA Art. 9; eIDAS 2; PCI DSS 4.0; HIPAA Security Rule; CMMC 2.0; SWIFT CSP; FTC Safeguards Rule. Salesforce's own PQC white paper (March 2026) is included as a vendor reference.
 
-Rules are generated from the Markdown frontmatter at build time (`npm run sync:regulations`); hand-edits to `src/lib/rules/*.generated.ts` are overwritten. Rules declare which regulatory overlays they map to; enabling overlays (`--overlay`) scopes the report's regulatory appendix and never changes which rules fire.
+Rules are generated from the Markdown frontmatter at build time (`npm run sync:regulations`); hand-edits to `packages/engine/src/rules/*.generated.ts` are overwritten. Rules declare which regulatory overlays they map to; enabling overlays (`--overlay`) scopes the report's regulatory appendix and never changes which rules fire.
 
 ---
 
@@ -203,7 +197,7 @@ Cloudflare builds from GitHub (Workers Builds) with:
 | Deploy command | `npx wrangler deploy` |
 | Build variables | none |
 
-Everything the build needs is in the repository: the Node version in `.node-version` (Astro 7.4 needs ≥ 22.23.4) and the public build values (`PUBLIC_SF_API_VERSION`, `PUBLIC_APP_ORIGIN`) in `.env.production`. Do **not** set these as Cloudflare build variables: a dashboard variable overrides the file, which is how preview and production builds drift apart. `PUBLIC_SF_CLIENT_ID` stays empty (each user brings their own Consumer Key) and the mock login is disabled in production builds regardless. Security headers (CSP, HSTS, caching) ship in `public/_headers`. Unknown paths serve `src/pages/404.astro`.
+Everything the build needs is in the repository: the Node version in `.node-version` (Astro 7.4 needs ≥ 22.23.4) and the public build values (`PUBLIC_SF_API_VERSION`, `PUBLIC_APP_ORIGIN`) in `.env.production`. Do **not** set these as Cloudflare build variables: a dashboard variable overrides the file, which is how preview and production builds drift apart. `PUBLIC_SF_CLIENT_ID` stays empty (each user brings their own Consumer Key) and the mock login is disabled in production builds regardless. Security headers (CSP, HSTS, caching) ship in `apps/web/public/_headers`. Unknown paths serve `apps/web/src/pages/404.astro`.
 
 ---
 
@@ -216,10 +210,14 @@ npm run dev                     # Astro dev server (browser UI + setup wizard)
 npm run qshield -- scan --target-org <alias>   # local CLI against a live org
 npm test                        # vitest (unit tests for rules, scanners, CBOM, VEX, CLI bridge)
 npm run check                   # astro check (TypeScript + Svelte + Astro diagnostics)
-npx tsc --noEmit -p tsconfig.cli.json          # typecheck the CLI entry points
+npx tsc --noEmit -p packages/engine     # typecheck the engine
+npx tsc --noEmit -p packages/cli        # typecheck the CLI
+npm run build:cli               # bundle the CLI into packages/cli/dist
 ```
 
-CI (GitHub Actions) runs typechecks, unit tests, the production build, a generated-tables freshness check, and a package.json ↔ `src/lib/version.ts` version-consistency check on every push and PR to `main`. It also produces a CycloneDX SBOM of the runtime dependencies (kept as a workflow artifact). Unit tests include fast-check property-based fuzz tests (`*.fuzz.test.ts`) for the parsers that read org data. CodeQL and the OpenSSF Scorecard run on `main`, and Dependabot proposes dependency and Actions updates weekly. CI deliberately runs only cheap checks that need no Salesforce org, browser, or secrets; run the Playwright e2e suite locally with `npm run test:e2e`.
+The repository is an npm workspace: `packages/engine` (scan engine, rules, report builders; private), `packages/cli` (the `qshield` CLI, published as `@opensf/qshield`) and `apps/web` (the Astro site). Root scripts delegate to the right one.
+
+CI (GitHub Actions) runs typechecks, unit tests, the production build, a generated-tables freshness check, and a version-consistency check across every `package.json` and `packages/engine/src/version.ts`, and a smoke test of the packed CLI on every push and PR to `main`. It also produces a CycloneDX SBOM of the runtime dependencies (kept as a workflow artifact). Unit tests include fast-check property-based fuzz tests (`*.fuzz.test.ts`) for the parsers that read org data. CodeQL and the OpenSSF Scorecard run on `main`, and Dependabot proposes dependency and Actions updates weekly. CI deliberately runs only cheap checks that need no Salesforce org, browser, or secrets; run the Playwright e2e suite locally with `npm run test:e2e`.
 
 Tests for the scan fixtures + a "poisoned" scratch-org bootstrap live under `salesforce/` — run `npm run capture:scan-fixtures` after standing the scratch org up to refresh the snapshot the browser uses for demo mode.
 

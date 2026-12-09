@@ -5,7 +5,7 @@ A post-quantum readiness scanner for Salesforce organizations. Ships as **two fr
 1. **Local Node CLI (`qshield`)**. Recommended path for day-to-day use. Reuses the Salesforce CLI's own authenticated session on macOS, Windows, and Linux — no Connected App, no CORS, no QuantumShield auth infrastructure in the path.
 2. **Static browser app** (Astro + Svelte, zero backend). Optional UI for demos, in-browser scans, and report review. Uses an External Client App or Connected App the user owns; the browser queries their org directly.
 
-Both consume the same scanners, rule catalog, CycloneDX CBOM builder, OpenVEX builder, and PDF renderer, all of which live under `src/lib/` and are pure TypeScript with no browser- or Node-specific globals.
+Both consume the same scanners, rule catalog, CycloneDX CBOM builder, OpenVEX builder, and PDF renderer, all of which live under `packages/engine/src/` and are pure TypeScript with no browser- or Node-specific globals.
 
 ---
 
@@ -30,18 +30,18 @@ Both consume the same scanners, rule catalog, CycloneDX CBOM builder, OpenVEX bu
 - **Hosting:** Cloudflare Workers static assets (`wrangler.jsonc`, no Worker script), custom domain `quantumshield.opensf.foundation`.
 - **Framework:** Astro for routing and page shell. Svelte islands for interactive surfaces (connect modal, scan progress, findings viewer, report preview).
 - **Styling:** CSS-first Astro/Svelte styling governed by `DESIGN.md`.
-- **Content:** Astro content collections (MDX/Markdown) for docs, install guide, and regulatory source files. Each regulation or standards source lives in its own Markdown file under `src/content/regulations/`; structured frontmatter is the canonical source for citation and overlay metadata, and a build-time sync step generates the runtime manifest the app imports.
+- **Content:** Astro content collections (MDX/Markdown) for docs, install guide, and regulatory source files. Each regulation or standards source lives in its own Markdown file under `packages/engine/content/regulations/`; structured frontmatter is the canonical source for citation and overlay metadata, and a build-time sync step generates the runtime manifest the app imports.
 - **Browser Salesforce integration:** Static-site OAuth helpers plus a fetch-based REST and Tooling client that runs inside the browser and the Web Worker. No backend token broker.
-- **CLI auth bridge:** `cli/auth/sfCli.ts` shells out to `sf org display` / `sf org list`, normalizes the result into the shared `Session` type, then hands off to the same scan engine the browser uses.
+- **CLI auth bridge:** `packages/cli/src/auth/sfCli.ts` shells out to `sf org display` / `sf org list`, normalizes the result into the shared `Session` type, then hands off to the same scan engine the browser uses.
 - **Scan engine:** Web Worker via Comlink. Main thread stays responsive during large-org scans.
 - **State:** Svelte stores for UI; scan engine state passed back through Comlink.
 - **Local persistence:** IndexedDB via the `idb` library for scan history and draft reports, scoped per org. sessionStorage for the OAuth access token only (dies on tab close, intentional).
-- **PDF generation:** `pdf-lib`. Pure TypeScript, framework-agnostic, isolated to `src/lib/pdf/`.
-- **Rules engine:** A versioned collection of Markdown source files with structured frontmatter under `src/content/regulations/` and `src/content/rules/`, synced into generated TypeScript tables at build time.
-- **Fonts:** self-hosted woff2 subsets under `public/fonts/` — no third-party font CDN requests.
+- **PDF generation:** `pdf-lib`. Pure TypeScript, framework-agnostic, isolated to `packages/engine/src/pdf/`.
+- **Rules engine:** A versioned collection of Markdown source files with structured frontmatter under `packages/engine/content/regulations/` and `packages/engine/content/rules/`, synced into generated TypeScript tables at build time.
+- **Fonts:** self-hosted woff2 subsets under `apps/web/public/fonts/` — no third-party font CDN requests.
 - **Testing:** Vitest for unit tests (rules engine, parsers, scoring, PDF, CLI bridge); Playwright for browser preview and interaction flows; scratch-org smoke tests and fixture capture under `salesforce/`.
 - **Analytics:** none. The site ships no analytics, no tracking scripts, and no third-party requests of any kind.
-- **Build & deploy:** GitHub → Cloudflare Workers Builds (`npm run build`, then `npx wrangler deploy`). Non-production branches get preview URLs. Security headers (CSP and friends) ship via `public/_headers`. `script-src` has no `'unsafe-inline'`; the last build step hashes each inline script in the built HTML and writes the `'sha256-…'` sources into `dist/_headers`.
+- **Build & deploy:** GitHub → Cloudflare Workers Builds (`npm run build`, then `npx wrangler deploy`). Non-production branches get preview URLs. Security headers (CSP and friends) ship via `apps/web/public/_headers`. `script-src` has no `'unsafe-inline'`; the last build step hashes each inline script in the built HTML and writes the `'sha256-…'` sources into `dist/_headers`.
 
 ---
 
@@ -66,7 +66,7 @@ Both consume the same scanners, rule catalog, CycloneDX CBOM builder, OpenVEX bu
 ## Browser authentication flow
 
 1. User enters the org's My Domain on `/connect` (`*.my.salesforce.com`, including `.sandbox.` and `.scratch.` hosts; Lightning and Setup URLs are normalised to it). The generic `login.salesforce.com` / `test.salesforce.com` hosts are refused: they never return CORS headers, so a browser-only PKCE token exchange cannot complete there. Verified against a live scratch org on 2026-11-17.
-2. User creates an External Client App or Connected App in their own org (PKCE required, secret not required for the web server flow), adds this site's origin to Setup → CORS **and ticks "Enable CORS for OAuth endpoints"**, then pastes the Consumer Key into the setup wizard. Before redirecting, the wizard probes the org's token endpoint unauthenticated to confirm CORS is in place. The setup steps live in `src/lib/auth/setupSteps.ts` and render on both `/connect` and `/install`. The client ID can also be preconfigured via environment variable for local development.
+2. User creates an External Client App or Connected App in their own org (PKCE required, secret not required for the web server flow), adds this site's origin to Setup → CORS **and ticks "Enable CORS for OAuth endpoints"**, then pastes the Consumer Key into the setup wizard. Before redirecting, the wizard probes the org's token endpoint unauthenticated to confirm CORS is in place. The setup steps live in `apps/web/src/lib/auth/setupSteps.ts` and render on both `/connect` and `/install`. The client ID can also be preconfigured via environment variable for local development.
 3. The app generates a PKCE code verifier and a short-lived `state` token, then redirects to Salesforce `/services/oauth2/authorize` with `response_type=code`, the user-owned `client_id`, `redirect_uri=<origin serving the page>/callback`, the requested scopes, and the S256 `code_challenge` (**authorization code + PKCE** — no implicit grant; External Client Apps require PKCE and offer no implicit flow).
 4. User authenticates in Salesforce's own UI and approves the requested scopes.
 5. Salesforce redirects to `/callback` with an authorization code and state. The browser validates state, exchanges the code (plus the PKCE verifier) at the My Domain's `/services/oauth2/token` directly from the browser, refuses any `instance_url`/`id` outside `https://*.salesforce.com`, reads identity from the My Domain (`<instance_url>/id/<org>/<user>`, best effort, because the `id` URL's login host has no CORS) and the org name from `Organization`, and stores the `Session` locally.
@@ -83,7 +83,7 @@ Both consume the same scanners, rule catalog, CycloneDX CBOM builder, OpenVEX bu
 
 1. Admin runs `sf org login web --alias prod-eu` (or equivalent) once in the local terminal.
 2. `qshield` invokes `sf org display --json --verbose` and `sf org list --json` to lift the local Salesforce CLI session into the shared `Session` type.
-3. From there the same `runScan()` engine under `src/lib/scan/engine.ts` runs unmodified.
+3. From there the same `runScan()` engine under `packages/engine/src/scan/engine.ts` runs unmodified.
 4. No Connected App, no callback URL, no CORS allowlist, and no browser are required.
 
 ---
@@ -99,7 +99,7 @@ Strategy:
 
 - Check before redirecting. `/connect` sends one unauthenticated request to the org's token endpoint and tells "origin not allowed" apart from "OAuth CORS off", so the admin fixes the right setting before signing in.
 - If a later API call still fails with a CORS signature (browser builds only; in Node, transport failures surface as `NetworkError`, never as a CORS diagnosis), the scan view shows an inline "One-time setup required" panel with the steps and a "Test again" button.
-- The `/install` page and the `/connect` checklist render the same steps from `src/lib/auth/setupSteps.ts`. Subsequent users in the same org never see the panel.
+- The `/install` page and the `/connect` checklist render the same steps from `apps/web/src/lib/auth/setupSteps.ts`. Subsequent users in the same org never see the panel.
 
 ---
 
@@ -166,7 +166,7 @@ All read-only. All queries are scoped to metadata and configuration; we never re
 
 ### Prioritisation
 
-`src/lib/priority/` ranks findings after the rules run. For each finding: shelf life (years the data at stake must stay secret, from its data tier; zero when the finding is not harvestable) plus migration time (years, from the rule's effort) minus years until the assumed quantum year gives a margin. Classically weak findings (`replace-now` or `already-non-compliant`) are `act-now`; otherwise a positive margin is `act-now`, a margin within three years is `plan`, the rest `monitor`. Ranking is by band, then data tier, then margin, then severity. The scan stores priorities under default assumptions (`report.riskAssumptions`); the browser recomputes them from `report.dataProfile` with the reader's assumptions and per-asset overrides (kept in `localStorage`), and every export uses the recomputed copy. Severity is unchanged. Public method page: `/docs/prioritization`.
+`packages/engine/src/priority/` ranks findings after the rules run. For each finding: shelf life (years the data at stake must stay secret, from its data tier; zero when the finding is not harvestable) plus migration time (years, from the rule's effort) minus years until the assumed quantum year gives a margin. Classically weak findings (`replace-now` or `already-non-compliant`) are `act-now`; otherwise a positive margin is `act-now`, a margin within three years is `plan`, the rest `monitor`. Ranking is by band, then data tier, then margin, then severity. The scan stores priorities under default assumptions (`report.riskAssumptions`); the browser recomputes them from `report.dataProfile` with the reader's assumptions and per-asset overrides (kept in `localStorage`), and every export uses the recomputed copy. Severity is unchanged. Public method page: `/docs/prioritization`.
 
 ### Coverage model
 
@@ -191,13 +191,13 @@ Rules declare which regulatory overlays (NIS 2, DORA, PCI DSS 4, HIPAA, …) the
 
 **CLI mode.** Trust boundary is the admin's machine. The scanner inherits the `sf` CLI's stored session — QuantumShield adds no credentials, no network listener, and no telemetry. Threats considered: malicious org metadata flowing into artifacts (CSV formula injection is escaped; PDF text is rendered with a Unicode-capable font, not executed), and the TLS probe touching third-party endpoints (it performs handshakes only and sends no request, so the org token never reaches probed hosts; certificates are recorded but not verified, so endpoints behind a private CA can still be inspected). The org token never leaves the machine except toward the org itself.
 
-**Browser mode.** Trust boundary is the browser tab plus the static host. The access token lives in `sessionStorage` (XSS-readable by design trade-off, dies with the tab; no `refresh_token` scope is requested so there is no long-lived credential to steal). Defenses: a strict CSP served via `public/_headers` (inline scripts allowed only by build-generated hash, never `'unsafe-inline'`) whose `connect-src` is limited to Salesforce-owned domains — exfiltration targets are constrained even under script injection — plus `frame-ancestors 'none'`, self-hosted fonts, and no third-party scripts. OAuth uses authorization code + PKCE with `state` validation; the callback scrubs sensitive parameters from the URL. The static host (Cloudflare) sees page requests only — never org data or tokens.
+**Browser mode.** Trust boundary is the browser tab plus the static host. The access token lives in `sessionStorage` (XSS-readable by design trade-off, dies with the tab; no `refresh_token` scope is requested so there is no long-lived credential to steal). Defenses: a strict CSP served via `apps/web/public/_headers` (inline scripts allowed only by build-generated hash, never `'unsafe-inline'`) whose `connect-src` is limited to Salesforce-owned domains — exfiltration targets are constrained even under script injection — plus `frame-ancestors 'none'`, self-hosted fonts, and no third-party scripts. OAuth uses authorization code + PKCE with `state` validation; the callback scrubs sensitive parameters from the URL. The static host (Cloudflare) sees page requests only — never org data or tokens.
 
 ---
 
 ## Authoritative sources
 
-Every finding in the report cites at least one primary source below. The rules engine has one Markdown file per source under `src/content/regulations/`; a finding may reference multiple.
+Every finding in the report cites at least one primary source below. The rules engine has one Markdown file per source under `packages/engine/content/regulations/`; a finding may reference multiple.
 
 **United States — primary**
 
@@ -221,7 +221,7 @@ Every finding in the report cites at least one primary source below. The rules e
 - **CMMC 2.0 Level 2 and Level 3 — SC.L2-3.13.11, SC.L2-3.13.8** on cryptography. For DoD supply chain.
 - **SWIFT Customer Security Programme.** For banks using Salesforce for treasury-adjacent workflows.
 
-Sources are revisioned quarterly. Each source file in `src/content/regulations/` records its document version, review date, retrieval URL, implementation status, and requirement anchors in frontmatter. The generated manifest is rebuilt from those documents before development, checks, builds, and tests.
+Sources are revisioned quarterly. Each source file in `packages/engine/content/regulations/` records its document version, review date, retrieval URL, implementation status, and requirement anchors in frontmatter. The generated manifest is rebuilt from those documents before development, checks, builds, and tests.
 
 ---
 
@@ -250,7 +250,7 @@ Hybrid deployments (classical + PQC in parallel) are called out in the recommend
 No proprietary 0–100 score. Each finding carries:
 
 - **Regulatory status:** Already non-compliant / Deprecated by date / Disallowed by date / Advisory.
-- **Severity:** Critical / High / Medium / Low, fixed by the rule case that matched (see the rule catalog under `src/content/rules/`). It is deterministic, but it is not computed from data sensitivity or exposure — the scanner has neither. Treat it as a starting priority.
+- **Severity:** Critical / High / Medium / Low, fixed by the rule case that matched (see the rule catalog under `packages/engine/content/rules/`). It is deterministic, but it is not computed from data sensitivity or exposure — the scanner has neither. Treat it as a starting priority.
 - **Harvest-Now-Decrypt-Later exposure:** Flagged only where a quantum-vulnerable algorithm establishes keys or encrypts data (probed TLS endpoints today), because that traffic can be recorded now and decrypted later. Signature-only assets — signing certificates, SAML and OIDC signing, Apex `Crypto.sign` — are not flagged: a signature cannot be forged retroactively. The scanner does not know how long data must stay confidential; that judgement is the reader's.
 - **Effort estimate:** Low / Medium / High. Editable by the reader; the default is heuristic (cert rotation is Low, SSO provider change is High).
 
@@ -283,25 +283,25 @@ The CLI exists specifically so admins can run a scan without the org having to s
 1. Admin runs `sf org login web --alias prod-eu` (one-time, per org).
 2. `npm run qshield -- scan --target-org prod-eu` (or a globally-installed `qshield scan -o prod-eu`).
 3. The CLI shells out to `sf org display --json --verbose --target-org <alias>` to lift the access token + instance URL into an in-memory `Session` compatible with the browser's type.
-4. From there, the same `runScan()` from `src/lib/scan/engine.ts` runs unmodified. No Connected App, no CORS, no OAuth callback, no browser.
+4. From there, the same `runScan()` from `packages/engine/src/scan/engine.ts` runs unmodified. No Connected App, no CORS, no OAuth callback, no browser.
 
 **CLI-only additions:**
 
-- `NodeTlsProbe` (`cli/probe/tls.ts`) — a `node:tls`-backed probe that performs a live handshake with every HTTPS endpoint referenced by a `NamedCredential` or `RemoteSiteSetting`, records the negotiated TLS version and cipher suite, then decides hybrid PQC KEM support with a hybrid-only handshake (X25519MLKEM768, SecP256r1MLKEM768). Flags TLS 1.0/1.1, TLS 1.2 (HNDL-exposed) and TLS 1.3 without a hybrid KEM. Enabled via `--probe-tls`.
-- File-system writers (`cli/output/writers.ts`) that hand raw bytes from `renderReportPdf()`, `buildCbomJson()`, `buildVexJson()`, `buildFindingsCsv()` directly to disk.
+- `NodeTlsProbe` (`packages/cli/src/probe/tls.ts`) — a `node:tls`-backed probe that performs a live handshake with every HTTPS endpoint referenced by a `NamedCredential` or `RemoteSiteSetting`, records the negotiated TLS version and cipher suite, then decides hybrid PQC KEM support with a hybrid-only handshake (X25519MLKEM768, SecP256r1MLKEM768). Flags TLS 1.0/1.1, TLS 1.2 (HNDL-exposed) and TLS 1.3 without a hybrid KEM. Enabled via `--probe-tls`.
+- File-system writers (`packages/cli/src/output/writers.ts`) that hand raw bytes from `renderReportPdf()`, `buildCbomJson()`, `buildVexJson()`, `buildFindingsCsv()` directly to disk.
 - `--region US,EU,NL,...` — scopes the citations on each finding to the listed jurisdictions (plus international sources), so Dutch teams see Dutch/EU guidance first and US teams see NIST/CNSA framing. It never changes which rules fire.
 - `--overlay nis2,dora,pci-dss-4,...` — same overlay system the web app exposes via the `OverlayScope` type.
 
 **Tech choices:**
 
-- TypeScript. Shares types with the browser scan engine verbatim — the CLI imports from `src/lib/` directly.
-- `tsx` as the runtime, so we ship no separate compile step for v1. The bin shim (`bin/qshield.mjs`) uses `tsx`'s `tsImport` API to execute `cli/index.ts`. `npm install` in the repo is the only prerequisite.
-- No external argv parser. `cli/args.ts` is ~60 lines of string-crunching.
-- No external Salesforce SDK for the CLI either — `src/lib/scan/sfClient.ts` was already plain `fetch` + `Authorization: Bearer`, portable to Node as-is (the CLI requires Node ≥ 22.23.4, like the build).
+- TypeScript. Shares types with the browser scan engine verbatim — the CLI imports from `packages/engine/src/` directly.
+- Published to npm as `@opensf/qshield`. esbuild bundles the CLI and the engine into one dependency-free `dist/qshield.mjs`, so installing it pulls in nothing else (no Astro, Svelte or browser libraries). In a clone, the bin shim (`packages/cli/bin/qshield.mjs`) runs `packages/cli/src/index.ts` through `tsx` when no bundle is built.
+- No external argv parser. `packages/cli/src/args.ts` is ~60 lines of string-crunching.
+- No external Salesforce SDK for the CLI either — `packages/engine/src/scan/sfClient.ts` was already plain `fetch` + `Authorization: Bearer`, portable to Node as-is (the CLI requires Node ≥ 22.23.4, like the build).
 
 **Out of scope for the CLI:**
 
-- No Rust/Python rewrite; the web and CLI share one TypeScript engine. If we ever ship a single-binary build, that'll be a `bun build --compile` or `tsup` step on top of `cli/`, not a language change.
+- No Rust/Python rewrite; the web and CLI share one TypeScript engine. If we ever ship a single-binary build, that'll be a step on top of the esbuild bundle, not a language change.
 - No bundled Connected App config. We deliberately never touched that surface — `sf` already handles it.
 
 ---

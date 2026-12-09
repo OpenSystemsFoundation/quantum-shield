@@ -17,3 +17,11 @@ qshield-out/
 
 # SBOM output
 sbom*.cdx.json
+
+# Built and copied by packages/cli/scripts/build.mjs
+packages/cli/dist/
+packages/cli/LICENSE
+packages/cli/NOTICE
+packages/cli/schemas/
+packages/cli/skills/
+*.tgz

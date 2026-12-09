@@ -3,6 +3,7 @@ name: Release
 # Push a tag like v0.2.0 (matching package.json) to publish a GitHub Release
 # with the built site, the source tarball and a CycloneDX SBOM, each with a
 # signed build-provenance attestation (verify with `gh attestation verify`).
+# The same tag publishes the CLI to npm: see publish-npm.yml.
 
 on:
   push:
@@ -34,16 +35,10 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
-      - name: Tag matches package.json and src/lib/version.ts
+      - name: Tag matches every package.json and version.ts
         env:
           TAG: ${{ github.ref_name }}
-        run: |
-          PKG_VERSION="$(node -p "require('./package.json').version")"
-          TS_VERSION="$(grep -oP "QSHIELD_VERSION = '\K[^']+" src/lib/version.ts)"
-          if [ "$TAG" != "v$PKG_VERSION" ] || [ "$PKG_VERSION" != "$TS_VERSION" ]; then
-            echo "::error::Tag $TAG, package.json $PKG_VERSION and QSHIELD_VERSION $TS_VERSION must agree"
-            exit 1
-          fi
+        run: node scripts/check-versions.mjs "$TAG"
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
@@ -60,7 +55,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mkdir -p release
-          tar -czf "release/quantum-shield-${TAG}-site.tar.gz" -C dist .
+          tar -czf "release/quantum-shield-${TAG}-site.tar.gz" -C apps/web/dist .
           git archive --format=tar.gz --prefix="quantum-shield-${TAG}/" -o "release/quantum-shield-${TAG}-source.tar.gz" HEAD
           npm sbom --sbom-format=cyclonedx --sbom-type=application --omit=dev > "release/quantum-shield-${TAG}.cdx.json"
           (cd release && sha256sum * > SHA256SUMS)

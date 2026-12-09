@@ -1,0 +1,52 @@
+{
+  "name": "@opensf/qshield",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "qshield: local, read-only post-quantum readiness scanner for Salesforce orgs. Writes PDF, CycloneDX CBOM, OpenVEX, CSV and JSON reports.",
+  "keywords": [
+    "salesforce",
+    "post-quantum",
+    "pqc",
+    "cryptography",
+    "cbom",
+    "openvex",
+    "security",
+    "cli"
+  ],
+  "homepage": "https://quantumshield.opensf.foundation",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OpenSystemsFoundation/quantum-shield.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/OpenSystemsFoundation/quantum-shield/issues"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "bin": {
+    "qshield": "./bin/qshield.mjs"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "skills/",
+    "schemas/",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@opensf/qshield-engine": "0.1.0",
+    "esbuild": "^0.28.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

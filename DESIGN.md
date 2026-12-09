@@ -221,7 +221,7 @@ app screens use the same tokens with tighter spacing.
 
 ## Colors
 
-All tokens live in `src/styles/design-system.css`. The OpenSF names
+All tokens live in `apps/web/src/styles/design-system.css`. The OpenSF names
 (`--primary`, `--surface-container-*`, `--gradient-cta` …) are canonical; the
 older `--navy-*`, `--bg`, `--line` names remain as aliases so existing
 components keep working.
@@ -243,7 +243,7 @@ Use `JetBrains Mono` for technical identifiers: algorithms, endpoints, rule IDs
 and timestamps.
 
 All three families are self-hosted as woff2 files (latin and latin-ext subsets)
-under `public/fonts/` and loaded via `/fonts/fonts.css`; pages must not load
+under `apps/web/public/fonts/` and loaded via `/fonts/fonts.css`; pages must not load
 fonts from third-party CDNs.
 
 Headings use slightly negative tracking (`-0.01em`). Uppercase metadata may use
