@@ -48,8 +48,22 @@ function isUnavailableSobject(err: unknown): boolean {
  * has none": the object is reported as not checked.
  */
 function unavailableNote(objectName: string): string {
-  return `${objectName} is not available at this API version or not permitted for this user (INVALID_TYPE)`;
+  const hint = PERMISSION_HINTS[objectName];
+  return `${objectName} is not available at this API version or not permitted for this user (INVALID_TYPE)${hint ? `; ${hint}` : ''}`;
 }
+
+/**
+ * Setup objects that the read-only QuantumShield_Scanner permission set
+ * cannot read, with the permission Salesforce requires instead (see
+ * salesforce/scanner-permissions/README.md). None of these permissions is
+ * read-only, which is why the permission set leaves them out.
+ */
+const PERMISSION_HINTS: Record<string, string> = {
+  Certificate: 'Salesforce shows certificates only to users with "Manage Certificates"',
+  ConnectedApplication: 'Salesforce shows Connected Apps only to users with "Customize Application"',
+  AuthProvider: 'Salesforce shows auth providers only to users with "Customize Application" and "Manage Auth. Providers"',
+  InstalledSubscriberPackage: 'Salesforce shows installed packages only to package administrators ("Download AppExchange Packages")',
+};
 
 interface QueryAttempt {
   api: 'query' | 'toolingQuery';
@@ -259,7 +273,15 @@ function certificateScanner(): Scanner {
     async scan(client, emit) {
       const soql =
         'SELECT Id, DeveloperName, MasterLabel, KeySize, ExpirationDate FROM Certificate';
-      const res = await client.toolingQuery<ToolingCertificate>(soql);
+      let res: QueryResult<ToolingCertificate>;
+      try {
+        res = await client.toolingQuery<ToolingCertificate>(soql);
+      } catch (err) {
+        if (isUnavailableSobject(err)) {
+          throw new ScannerSkipError(`Certificates were not checked: ${unavailableNote('Certificate')}.`);
+        }
+        throw err;
+      }
       for (const c of res.records) {
         emit({
           kind: 'certificate',
@@ -921,11 +943,14 @@ function apexCryptoScanner(): Scanner {
 
       for (const unit of units) {
         try {
+          // Tooling first; the REST object carries the same Body. A user
+          // without Author Apex (the read-only QuantumShield_Scanner
+          // permission set) gets INVALID_TYPE from Tooling but can read
+          // ApexClass and ApexTrigger through REST with View Setup.
+          const soql = `SELECT Id, Name, Body, ApiVersion, NamespacePrefix FROM ${unit.object} WHERE NamespacePrefix = null`;
           const res = await queryFirstAvailable<ApexClassRecord>(client, [
-            {
-              api: 'toolingQuery',
-              soql: `SELECT Id, Name, Body, ApiVersion, NamespacePrefix FROM ${unit.object} WHERE NamespacePrefix = null`,
-            },
+            { api: 'toolingQuery', soql },
+            { api: 'query', soql },
           ]);
           if (!res) {
             outcomes.notAvailable(unit.object);
@@ -995,9 +1020,17 @@ function packagesScanner(): Scanner {
     category: 'packages',
     label: 'Managed packages',
     async scan(client, emit) {
-      const res = await client.toolingQuery<InstalledPackageRecord>(
-        'SELECT Id, SubscriberPackageId, SubscriberPackage.Name, SubscriberPackage.NamespacePrefix, SubscriberPackageVersion.MajorVersion, SubscriberPackageVersion.MinorVersion, SubscriberPackageVersion.Name FROM InstalledSubscriberPackage',
-      );
+      let res: QueryResult<InstalledPackageRecord>;
+      try {
+        res = await client.toolingQuery<InstalledPackageRecord>(
+          'SELECT Id, SubscriberPackageId, SubscriberPackage.Name, SubscriberPackage.NamespacePrefix, SubscriberPackageVersion.MajorVersion, SubscriberPackageVersion.MinorVersion, SubscriberPackageVersion.Name FROM InstalledSubscriberPackage',
+        );
+      } catch (err) {
+        if (isUnavailableSobject(err)) {
+          throw new ScannerSkipError(`Managed packages were not checked: ${unavailableNote('InstalledSubscriberPackage')}.`);
+        }
+        throw err;
+      }
       for (const r of res.records) {
         emit({
           kind: 'installed-package',

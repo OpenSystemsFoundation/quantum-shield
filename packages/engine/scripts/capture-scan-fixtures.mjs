@@ -61,7 +61,15 @@ const QUERY_PLAN = [
     soql: 'SELECT Id, Name, Body, ApiVersion, NamespacePrefix FROM ApexClass WHERE NamespacePrefix = null',
   },
   {
+    kind: 'query',
+    soql: 'SELECT Id, Name, Body, ApiVersion, NamespacePrefix FROM ApexClass WHERE NamespacePrefix = null',
+  },
+  {
     kind: 'toolingQuery',
+    soql: 'SELECT Id, Name, Body, ApiVersion, NamespacePrefix FROM ApexTrigger WHERE NamespacePrefix = null',
+  },
+  {
+    kind: 'query',
     soql: 'SELECT Id, Name, Body, ApiVersion, NamespacePrefix FROM ApexTrigger WHERE NamespacePrefix = null',
   },
   {

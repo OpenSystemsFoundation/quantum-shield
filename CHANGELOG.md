@@ -6,8 +6,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Read-only scanner permission set.** `salesforce/scanner-permissions/`
+  holds `QuantumShield_Scanner` (API Enabled, View Setup and Configuration,
+  View Roles, View External Client Apps) with install steps, so a dedicated
+  Minimum Access user can run the scan instead of a System Administrator.
+  Tested against an administrator scan: 22 of 23 findings identical; the
+  README lists what the read-only user cannot see and why.
+
 ### Changed
 
+- **Apex source falls back to the REST API** when the Tooling API refuses
+  `ApexClass` / `ApexTrigger` (users without Author Apex).
+- **Field classification is read through the Tooling API first**, which is
+  not limited by the scanning user's field-level security. The report only
+  calls the data profile a lower bound when the scan had to fall back to REST.
+- **Certificates and managed packages are `skipped`, not `failed`,** when the
+  user may not see them, and the coverage detail names the permission
+  Salesforce requires. Connected App and auth provider gaps name it too.
 - **Releases happen on merge.** Merging a version bump to `main` publishes
   `@opensf/qshield` to npm, tags the commit `vX.Y.Z` and creates the GitHub
   Release. Pushing a tag by hand is no longer needed.

@@ -12,6 +12,10 @@ The goal is simple: a fresh scratch org created from this folder should already 
 - `Security.settings` turning on **Enable CORS for OAuth endpoints** (`enableOauthCorsPolicy`). Without it the browser's PKCE token exchange is blocked by CORS; a fresh scratch org has it off
 - Any additional Apex, permissions, tabs, objects, layouts, or other metadata we decide to keep as part of the reproducible test seed
 
+## Read-Only Scanner Permission Set
+
+`scanner-permissions/` is separate from the seed: it is the customer-facing `QuantumShield_Scanner` permission set that lets a non-administrator run the scan. See [scanner-permissions/README.md](scanner-permissions/README.md).
+
 ## Fresh Scratch Org Flow
 
 Create and deploy a fresh scratch org:

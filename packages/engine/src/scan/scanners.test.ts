@@ -100,6 +100,32 @@ describe('INVALID_TYPE is never read as "the org has none"', () => {
     expect(assets.map((a) => a.kind)).toEqual(['external-credential']);
   });
 
+  it('reads Apex source through REST when Tooling refuses it (read-only scanner user)', async () => {
+    const calls: string[] = [];
+    const body = "public class Legacy { Blob h = Crypto.generateDigest('MD5', Blob.valueOf('x')); }";
+    const { assets, error } = await runCategory('apex-crypto', (api, soql) => {
+      const object = objectOf(soql);
+      calls.push(`${api}:${object}`);
+      if (api === 'toolingQuery') return INVALID_TYPE(object);
+      return object === 'ApexClass' ? [{ Id: '01p1', Name: 'Legacy', Body: body, ApiVersion: 66 }] : [];
+    });
+    expect(error).toBeUndefined();
+    expect(calls).toEqual(['toolingQuery:ApexClass', 'query:ApexClass', 'toolingQuery:ApexTrigger', 'query:ApexTrigger']);
+    expect(assets.some((a) => a.algorithm === 'MD5')).toBe(true);
+  });
+
+  it('skips certificates and packages with the permission Salesforce requires, instead of failing', async () => {
+    for (const [category, permission] of [
+      ['certificates', 'Manage Certificates'],
+      ['packages', 'Download AppExchange Packages'],
+    ]) {
+      const { error } = await runCategory(category, (_api, soql) => INVALID_TYPE(objectOf(soql)));
+      expect(error, category).toBeInstanceOf(ScannerSkipError);
+      expect((error as Error).message).toMatch(/not permitted for this user/);
+      expect((error as Error).message).toContain(permission);
+    }
+  });
+
   it('does not claim Shield is disabled when TenantSecret is unavailable', async () => {
     const { error } = await runCategory('shield-encryption', (_api, soql) => INVALID_TYPE(objectOf(soql)));
     expect(error).toBeInstanceOf(ScannerSkipError);

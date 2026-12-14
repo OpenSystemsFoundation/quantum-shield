@@ -81,8 +81,9 @@ const exampleYears = a.quantumYear - 2026;
       </ol>
       <p>
         An integration is assumed to carry the most sensitive data found in the org. You know better: open a finding in
-        the app and say what that integration really carries. Salesforce only shows fields the scanning user can see, so
-        treat the profile as a lower bound.
+        the app and say what that integration really carries. The metadata is read through the Tooling API, which is not
+        limited by the scanning user's field-level security; if the org refuses that, the scan falls back to the REST
+        API, which only shows fields the scanning user can see, and the report then calls the profile a lower bound.
       </p>
       <h3>How long the fix takes</h3>
       <p>Each rule states the effort of its fix. By default low effort takes {a.migrationYears.low} year, medium {a.migrationYears.medium} years and high {a.migrationYears.high} years, including testing and coordination with partners.</p>
