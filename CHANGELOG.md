@@ -11,9 +11,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Scanner permission set.** `salesforce/scanner-permissions/` holds
   `QuantumShield_Scanner`, so a dedicated user on a Minimum Access profile
   can run the scan instead of a System Administrator, with the same results
-  (tested finding for finding). A script adds the managed-package
-  permission, whose dependencies differ per org. The guide documents every
-  permission, installation and usage.
+  (tested finding for finding) except the managed-package list, which needs
+  the System Administrator profile. The guide documents every permission,
+  installation and usage.
 
 ### Changed
 

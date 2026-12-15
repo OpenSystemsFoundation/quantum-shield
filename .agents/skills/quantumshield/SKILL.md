@@ -104,9 +104,10 @@ Read `ok`, then each entry in `checks` (`node`, `sf-cli`, `orgs`,
   Configuration*. Anything it cannot read shows up as incomplete coverage.
   When the customer does not want to scan with the System Administrator
   profile, point them to the `QuantumShield_Scanner` permission set in
-  `salesforce/scanner-permissions/` on a dedicated Minimum Access user (deploy
-  it, then run `scripts/enable-managed-packages.mjs` for the package list).
-  It matches an administrator scan. It is not read-only, so the customer
+  `salesforce/scanner-permissions/` on a dedicated Minimum Access user. It
+  matches an administrator scan except managed packages, which are reported
+  as skipped; if the customer needs the package list, scan as a System
+  Administrator. It is not read-only, so the customer
   decides, ideally with an expiry date on the assignment. A skipped or partial
   category names the permission the user is missing.
 

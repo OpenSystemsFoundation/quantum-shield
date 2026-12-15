@@ -61,7 +61,7 @@ const PROD_ORIGIN = 'https://quantumshield.opensf.foundation';
         <div class="qs-card-head"><h3>Without the System Administrator profile · scanner permission set</h3></div>
         <div class="qs-card-body">
           <p class="sub" style="margin-top:0;">
-            The scan normally runs as a System Administrator. If you would rather not use that profile, the repo ships the <span class="mono" style="color:var(--ink)">QuantumShield_Scanner</span> permission set in <span class="mono" style="color:var(--ink)">salesforce/scanner-permissions/</span> for a dedicated user on a Minimum Access profile. It gives the same results as an administrator scan.
+            The scan normally runs as a System Administrator. If you would rather not use that profile, the repo ships the <span class="mono" style="color:var(--ink)">QuantumShield_Scanner</span> permission set in <span class="mono" style="color:var(--ink)">salesforce/scanner-permissions/</span> for a dedicated user on a Minimum Access profile. It gives the same results as an administrator scan, except the list of installed managed packages: scan as a System Administrator if you need that.
           </p>
           <ol class="cors-steps" style="list-style:none;padding:0;">
             <li class="cors-step">
@@ -73,17 +73,11 @@ const PROD_ORIGIN = 'https://quantumshield.opensf.foundation';
             <li class="cors-step">
               <div class="num">2</div>
               <div class="body">
-                Add managed-package access, whose required permissions differ per org: <span class="mono" style="color:var(--ink);overflow-wrap:anywhere;">node salesforce/scanner-permissions/scripts/enable-managed-packages.mjs --target-org &lt;admin-alias&gt;</span>. Skip this step if you do not need the package list.
+                Create a user on <span class="mono" style="color:var(--ink)">Minimum Access - Salesforce</span> and assign <span class="mono" style="color:var(--ink)">QuantumShield Scanner</span>, ideally with an expiry date. Salesforce only shows certificates, Connected Apps and auth providers to users who can change configuration, so the permission set is not read-only.
               </div>
             </li>
             <li class="cors-step">
               <div class="num">3</div>
-              <div class="body">
-                Create a user on <span class="mono" style="color:var(--ink)">Minimum Access - Salesforce</span> and assign <span class="mono" style="color:var(--ink)">QuantumShield Scanner</span>, ideally with an expiry date. Salesforce only shows certificates, Connected Apps, auth providers and installed packages to users who can change configuration, so the permission set is not read-only.
-              </div>
-            </li>
-            <li class="cors-step">
-              <div class="num">4</div>
               <div class="body">
                 Sign in as that user with <span class="mono" style="color:var(--ink)">sf org login web</span> and scan as usual. The scan itself only reads.
               </div>

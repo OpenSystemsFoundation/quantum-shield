@@ -55,8 +55,8 @@ function unavailableNote(objectName: string): string {
 /**
  * Setup objects that Salesforce shows only to users with configuration
  * rights, with the permission it requires. The QuantumShield_Scanner
- * permission set (salesforce/scanner-permissions) grants all of them; these
- * hints name the gap when a scanning user's set is incomplete.
+ * permission set (salesforce/scanner-permissions) grants all but the last;
+ * these hints name the gap in the coverage note.
  */
 const PERMISSION_HINTS: Record<string, string> = {
   Certificate:
@@ -66,7 +66,7 @@ const PERMISSION_HINTS: Record<string, string> = {
   AuthProvider:
     'Salesforce shows auth providers only to users with "Customize Application" and "Manage Auth. Providers" (part of the QuantumShield_Scanner permission set)',
   InstalledSubscriberPackage:
-    'Salesforce shows installed packages only to users with "Download AppExchange Packages" (added to the QuantumShield_Scanner permission set by salesforce/scanner-permissions/scripts/enable-managed-packages.mjs)',
+    'Salesforce shows installed packages only to users with "Download AppExchange Packages", which the QuantumShield_Scanner permission set leaves out; scan as a System Administrator to include them',
 };
 
 interface QueryAttempt {

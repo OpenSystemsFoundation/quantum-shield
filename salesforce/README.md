@@ -14,7 +14,7 @@ The goal is simple: a fresh scratch org created from this folder should already 
 
 ## Scanner Permission Set
 
-`scanner-permissions/` is separate from the seed: it holds the customer-facing `QuantumShield_Scanner` permission set (and its managed-package script) that lets a user without the System Administrator profile run the scan. See [scanner-permissions/README.md](scanner-permissions/README.md).
+`scanner-permissions/` is separate from the seed: it holds the customer-facing `QuantumShield_Scanner` permission set that lets a user without the System Administrator profile run the scan. See [scanner-permissions/README.md](scanner-permissions/README.md).
 
 ## Fresh Scratch Org Flow
 
