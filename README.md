@@ -26,7 +26,7 @@ QuantumShield is beta software. The CLI is published to npm as [`@opensf/qshield
 
 - **Node.js ≥ 22.23.4** (`node --version`)
 - **Salesforce CLI (`sf`)** installed and authenticated to the org you want to scan (CLI mode)
-- **Org permissions:** a user with API access and read access to Setup metadata (e.g. *View Setup and Configuration*; *API Enabled*). Categories your user cannot query are reported as `partial`, `failed` or `skipped` coverage with the reason — never as scanned with zero assets. Salesforce answers the same way for "this object does not exist here" and "you may not see it", so the report says *not available or not permitted* instead of guessing.
+- **Org permissions:** a user with API access and read access to Setup metadata (e.g. *View Setup and Configuration*; *API Enabled*). Customers who do not want the scan to depend on the System Administrator profile can use the `QuantumShield_Scanner` permission set in [`salesforce/scanner-permissions`](salesforce/scanner-permissions/README.md) on a dedicated Minimum Access user. It gives the same results as an administrator scan, except for the managed-package list (scan as a System Administrator if you need that); the guide covers install, every permission it grants and why. Categories your user cannot query are reported as `partial`, `failed` or `skipped` coverage with the reason — never as scanned with zero assets. Salesforce answers the same way for "this object does not exist here" and "you may not see it", so the report says *not available or not permitted* instead of guessing.
 
 ## CLI quickstart (recommended)
 

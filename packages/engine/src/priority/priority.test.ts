@@ -300,6 +300,35 @@ describe('buildDataProfile', () => {
     expect(p.objectsInspected).toBe(3);
   });
 
+  it('reads metadata through Tooling first, so field-level security does not hide fields', async () => {
+    const apis: string[] = [];
+    const field = { QualifiedApiName: 'National_Id__c', EntityDefinition: { QualifiedApiName: 'Contact' }, SecurityClassification: 'Restricted', ComplianceGroup: 'PII' };
+    const answer = (api: string) => async <T>(soql: string): Promise<QueryResult<T>> => {
+      apis.push(api);
+      const records = /EntityDefinition WHERE QualifiedApiName IN/.test(soql)
+        ? [{ QualifiedApiName: 'Contact' }]
+        : /FieldDefinition/.test(soql) && api === 'tooling'
+          ? [field]
+          : [];
+      return { totalSize: records.length, done: true, records: records as T[] };
+    };
+    const client: ScanClient = { query: answer('rest'), toolingQuery: answer('tooling'), sobject: () => Promise.reject(new Error('no')) };
+    const { profile: p, failures } = await buildDataProfile(client);
+    expect(failures).toEqual([]);
+    expect(apis.every((a) => a === 'tooling')).toBe(true);
+    expect(p.entries.find((e) => e.field === 'National_Id__c')?.tier).toBe('regulated');
+    expect(p.note).toBeUndefined();
+  });
+
+  it('falls back to REST when Tooling refuses, and calls the profile a lower bound', async () => {
+    const rest = fakeClient([[/EntityDefinition WHERE QualifiedApiName IN/, [{ QualifiedApiName: 'Contact' }]]]);
+    const client: ScanClient = { ...rest, toolingQuery: () => Promise.reject(new Error('INVALID_TYPE')) };
+    const { profile: p, failures } = await buildDataProfile(client);
+    expect(failures).toEqual([]);
+    expect(p.objectsInspected).toBe(1);
+    expect(p.note).toMatch(/lower bound/);
+  });
+
   it('records failures without failing, but lets auth errors through', async () => {
     const broken = fakeClient([[/FieldDefinition/, new Error('boom')]]);
     const { failures } = await buildDataProfile(

@@ -106,16 +106,28 @@ function addEntry(
  *  2. Shield Platform Encryption: which fields are encrypted.
  *  3. Best-practice defaults for standard objects that exist in the org.
  *
- * Salesforce returns only fields the scanning user can see (field-level
- * security), so the profile is a lower bound; the note says so.
+ * Every query goes to the Tooling API first: Tooling's EntityDefinition and
+ * FieldDefinition describe the org's metadata regardless of the scanning
+ * user's object and field-level security, so a read-only user with View
+ * Setup sees the same profile as an administrator. When Tooling refuses a
+ * query, the REST API is asked instead; REST returns only what the user can
+ * see, so the profile is then a lower bound and the note says so.
  */
 export async function buildDataProfile(client: ScanClient): Promise<DataProfileResult> {
   const failures: string[] = [];
   const entries = new Map<string, SensitiveDataEntry>();
 
+  let restFallbacks = 0;
   const tryQuery = async <T>(label: string, soql: string): Promise<T[] | null> => {
     try {
-      return (await client.query<T>(soql)).records;
+      return (await client.toolingQuery<T>(soql)).records;
+    } catch (err) {
+      if (err instanceof CorsBlockedError || err instanceof AuthError || err instanceof NetworkError) throw err;
+    }
+    try {
+      const records = (await client.query<T>(soql)).records;
+      restFallbacks += 1;
+      return records;
     } catch (err) {
       // Transport and auth problems are the scan's to handle, not ours.
       if (err instanceof CorsBlockedError || err instanceof AuthError || err instanceof NetworkError) throw err;
@@ -183,9 +195,10 @@ export async function buildDataProfile(client: ScanClient): Promise<DataProfileR
   // metadata could not be read; assume personal data rather than nothing.
   const orgTier = list.reduce<StoredTier>((t, e) => maxTier(t, e.tier), list.length ? 'ephemeral' : 'personal');
 
-  const notes = [
-    'Only fields visible to the scanning user (field-level security) are included, so this is a lower bound.',
-  ];
+  const notes: string[] = [];
+  if (restFallbacks > 0) {
+    notes.push('Only fields visible to the scanning user (field-level security) are included, so this is a lower bound.');
+  }
   if (customAll.length > custom.length) {
     notes.push(`${customAll.length - custom.length} custom objects beyond the first ${MAX_CUSTOM_OBJECTS} were not inspected.`);
   }
@@ -199,7 +212,7 @@ export async function buildDataProfile(client: ScanClient): Promise<DataProfileR
       orgTier,
       ...(shieldTier ? { shieldTier } : {}),
       objectsInspected: objects.length,
-      note: notes.join(' '),
+      ...(notes.length > 0 ? { note: notes.join(' ') } : {}),
     },
     failures,
   };
