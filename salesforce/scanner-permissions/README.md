@@ -1,15 +1,32 @@
-# Read-only scanner permission set
+# Scanner permission sets: scan without a System Administrator
 
-`QuantumShield_Scanner` lets a dedicated, non-administrator user run the
-QuantumShield scan. It gives the user API access and read access to Setup
-metadata. It gives no access to records, objects or fields, and no permission
-to change configuration. Assign it on top of a **Minimum Access** profile.
+QuantumShield normally runs as a System Administrator. For customers who do
+not want that, this folder ships two permission sets for a dedicated scanning
+user on a **Minimum Access** profile:
 
-The scan does not need a System Administrator. With this permission set it
-covers everything except four Setup objects that Salesforce shows only to
-users with configuration rights (see [What the read-only user cannot see](#what-the-read-only-user-cannot-see)).
+| Permission set | Assign it when | Coverage |
+| --- | --- | --- |
+| `QuantumShield_Scanner` (read-only) | Always. It is the base. | Everything except certificates, classic Connected Apps, auth providers and managed packages |
+| `QuantumShield_Scanner_Full_Coverage` (add-on) | You want the same results as an administrator scan | Adds certificates, classic Connected Apps and auth providers. Not read-only: read [what the add-on grants](#what-the-full-coverage-add-on-grants) first |
 
-## What it grants
+With both assigned, the scan matched a System Administrator scan finding for
+finding in our tests. The one area neither set covers is the managed-package
+inventory ([why](#managed-packages)).
+
+## Quick start
+
+```sh
+# 1. As an administrator of the target org: deploy both permission sets
+sf project deploy start --metadata-dir salesforce/scanner-permissions --target-org <admin-alias>
+
+# 2. In Setup: create the scanning user and assign the permission sets (below)
+
+# 3. As the scanning user: sign in and scan
+sf org login web --alias customer-scan
+qshield scan --target-org customer-scan
+```
+
+## `QuantumShield_Scanner` (read-only base)
 
 | Permission (Setup label) | API name | Why the scan needs it |
 | --- | --- | --- |
@@ -18,26 +35,109 @@ users with configuration rights (see [What the read-only user cannot see](#what-
 | View Roles and Role Hierarchy | `ViewRoles` | Salesforce requires it alongside View Setup and Configuration. It is read-only. |
 | View External Client Apps | `ExternalClientAppViewer` | Inventory External Client Apps. |
 
-Nothing else is granted. The scan never reads records. It reads Apex source
-code, which View Setup and Configuration already shows in Setup.
+That is all it grants. It gives no access to records, objects or fields, and no
+permission to change configuration. The scan never reads records. It does read
+Apex source code, which View Setup and Configuration already shows in Setup.
 
-What we checked the user **cannot** do with only this permission set and the
-Minimum Access profile (tested in a scratch org):
+With only the base set and a Minimum Access profile, we checked that the user
+**cannot** deploy or change metadata (*"use of the Metadata API requires a user
+with the ModifyAllData or ModifyMetadata permissions"*), delete a Named
+Credential (*insufficient access rights*) or create records.
 
-- Deploy or change metadata. Salesforce answers *"use of the Metadata API
-  requires a user with the ModifyAllData or ModifyMetadata permissions"*.
-- Delete a Named Credential (*insufficient access rights*).
-- Create records, for example an Account (no object access).
+What the base set leaves out, and what the report says about it:
+
+| Scan area | Object | Result with the base set only |
+| --- | --- | --- |
+| Certificates & keys | `Certificate` | Skipped |
+| Connected Apps | `ConnectedApplication` | Partial: External Client Apps are still listed |
+| Single Sign-On | `AuthProvider` | Partial: SAML configurations, including the identity provider certificate, are still read |
+| Managed packages | `InstalledSubscriberPackage` | Skipped |
+
+Each gap appears under *Scan coverage* in the report with the permission that
+would close it. `qshield` exits with code 3 (partial coverage) because of the
+two partial areas; add `--allow-partial` if a script needs exit 0.
+
+## What the full-coverage add-on grants
+
+Salesforce shows certificates, classic Connected Apps and auth providers only
+to users who can also change configuration. There is no read-only permission
+for them: we granted every read-only permission one at a time, including View
+All Data, and none worked. The add-on therefore contains these permissions:
+
+| Needed for | Permission (Setup label) | What else it allows |
+| --- | --- | --- |
+| Certificates | Manage Certificates | Create, import and delete certificates and keys |
+| Classic Connected Apps | Customize Application, Manage Custom Permissions (required with it) | Change most org configuration |
+| Auth providers | Manage Auth. Providers | Create and change auth providers |
+
+Salesforce makes *Manage Auth. Providers* depend on a further set of
+permissions, and refuses to save the permission set without them. They come
+with the add-on for that reason only:
+
+Assign Permission Sets, Author Apex, Manage MFA in User
+Interface (`DelegatedTwoFactor`), Freeze Users, Manage Internal Users,
+Manage IP Addresses, Manage Login Access Policies, Manage Password Policies,
+Manage Profiles and Permission Sets, Manage Roles, Manage Sharing, Manage
+Users, Modify Metadata Through Metadata API Functions, Monitor Login History,
+Reset User Passwords and Unlock Users, View All Users.
+
+The add-on also repeats the base set's four permissions, because Salesforce
+checks dependencies inside each permission set.
+
+**Be clear with the customer about what this means.** A user with Manage Users
+and Assign Permission Sets can give itself any other permission, so with the
+add-on the scanning user is close to an administrator in what it *could* do.
+The scan itself still only reads. The add-on's value is that it is an explicit,
+documented and removable grant on a dedicated user, not that it limits power.
+Recommended handling:
+
+- Assign the add-on with an **expiry date** (Setup → Users → the user →
+  Permission Set Assignments → Edit Assignments, then set *Expires On*), so it
+  is removed automatically after the scan window.
+- Or assign it for the scan and remove it straight afterwards.
+- If the customer will not accept that, skip the add-on and close the gaps by
+  hand: an administrator exports **Setup → Certificate and Key Management**,
+  **Setup → Connected Apps** and **Setup → Auth. Providers** and the reviewer
+  attaches them to the report.
+
+Certificates are the gap that matters most: every certificate is checked for a
+quantum-vulnerable key, so leaving them out can hide findings. The Connected
+App and auth provider inventories add context but rarely findings of their
+own. If only one gap must close, a third option is to add *Manage
+Certificates* alone to a copy of the base set: it has no dependencies.
+
+## Managed packages
+
+`InstalledSubscriberPackage` is shown only to users with *Download AppExchange
+Packages*. Salesforce makes that permission depend on create access to every
+object in the org and most administrator permissions (Customize Application,
+Manage Users, Manage Sharing and many more). That is a System Administrator in
+all but name, and the object list differs per org, so it cannot be shipped in
+a permission set. Neither set includes it, and managed packages show as
+skipped. Have an administrator export **Setup → Installed Packages** if the
+review needs the package list.
+
+Shield Platform Encryption keys (`TenantSecret`) need *Manage Encryption Keys*,
+which a System Administrator does not have by default either. Neither set
+includes it; the scan reports Shield as skipped with that reason, the same as
+it does for an administrator.
 
 ## Install
 
 ### With the Salesforce CLI
 
-From a clone of this repository, signed in as an administrator of the target org:
+From a clone of this repository, signed in as an administrator of the target
+org:
 
 ```sh
 sf project deploy start --metadata-dir salesforce/scanner-permissions --target-org <admin-alias>
 ```
+
+This deploys both permission sets. Deploying does not assign them to anyone.
+
+If your org does not have External Client Apps yet, the deploy reports
+`ExternalClientAppViewer` as unknown. Delete that `<userPermissions>` block
+from both files in `permissionsets/` and deploy again.
 
 ### By hand in Setup
 
@@ -46,10 +146,10 @@ sf project deploy start --metadata-dir salesforce/scanner-permissions --target-o
 2. **System Permissions → Edit.** Turn on *API Enabled*, *View Setup and
    Configuration* (Salesforce turns on *View Roles and Role Hierarchy* with it)
    and *View External Client Apps*. Save.
-
-If your org does not have External Client Apps yet, the CLI deploy reports
-`ExternalClientAppViewer` as unknown. Delete that `<userPermissions>` block
-from `permissionsets/QuantumShield_Scanner.permissionset` and deploy again.
+3. For full coverage, create a second permission set
+   `QuantumShield_Scanner_Full_Coverage` and turn on *Manage Certificates*,
+   *Customize Application* and *Manage Auth. Providers*. Setup lists the
+   permissions they depend on and turns them on when you confirm.
 
 ## Create the scanning user
 
@@ -58,18 +158,18 @@ Pick one:
 - **Salesforce license, profile `Minimum Access - Salesforce`.** Works with
   `sf org login web`, so a person can sign in the CLI in a browser.
 - **Salesforce Integration license, profile `Minimum Access - API Only
-  Integrations`.** API only and free in most editions (Enterprise and up
-  include a few). Assign the *Salesforce API Integration* permission set
-  license to the user first, then the permission set. The user cannot sign in
+  Integrations`.** API only and included in most editions (Enterprise and up
+  get a few free). Assign the *Salesforce API Integration* permission set
+  license to the user first, then the permission sets. The user cannot sign in
   to the UI, so authenticate the CLI with JWT bearer (`sf org login jwt`)
   through an External Client App your own team controls.
 
-Then **Setup → Users → (the user) → Permission Set Assignments → Edit
-Assignments** and add *QuantumShield Scanner (read-only)*.
+Then **Setup → Users → the user → Permission Set Assignments → Edit
+Assignments**, add *QuantumShield Scanner (read-only)* and, for full coverage,
+*QuantumShield Scanner (full coverage add-on)* with an expiry date.
 
-Optional hardening for the Salesforce-license user: turn on *API Only User*
-in a second permission set once the CLI is signed in, restrict login IP
-ranges on the profile, and deactivate the user after the engagement.
+Optional hardening for the Salesforce-license user: restrict login IP ranges
+on the profile, and deactivate the user after the engagement.
 
 If the browser sign-in is refused with an "app blocked" or "not admin
 approved" message, your org restricts uninstalled connected apps. Approve the
@@ -83,69 +183,46 @@ sf org login web --alias customer-scan     # as the scanning user
 qshield scan --target-org customer-scan
 ```
 
-Expect `qshield` to exit with code 3 (partial coverage) because of the gaps
-below. The report lists each one under *Scan coverage* with the permission
-Salesforce would require. Add `--allow-partial` if a script needs exit 0.
+| Assigned | Expected coverage | Exit code |
+| --- | --- | --- |
+| Base set only | Certificates and packages skipped; Connected Apps and SSO partial | 3 (use `--allow-partial` for 0) |
+| Base set + add-on | Everything except managed packages (skipped) | 0 |
 
-## What the read-only user cannot see
-
-Salesforce answers *"sObject type is not supported"* for these objects unless
-the user has a configuration permission. None of those permissions is
-read-only, so the permission set leaves them out.
-
-| Scan area | Object | Permission Salesforce requires | Result with this permission set |
-| --- | --- | --- | --- |
-| Certificates & keys | `Certificate` (Tooling API) | Manage Certificates (can create, import and delete certificates) | Skipped |
-| Connected Apps | `ConnectedApplication` | Customize Application (broad configuration rights) | Partial. External Client Apps are still listed. |
-| Single Sign-On | `AuthProvider` | Customize Application **and** Manage Auth. Providers | Partial. SAML configurations, including the identity provider certificate, are still read. |
-| Managed packages | `InstalledSubscriberPackage` (Tooling API) | Download AppExchange Packages (install and uninstall packages) | Skipped |
-| Shield Platform Encryption | `TenantSecret` | Manage Encryption Keys | Skipped, same as for an administrator without that permission |
-
-Of these, only the certificate inventory produces findings directly: every
-certificate is checked for a quantum-vulnerable key. The Connected App, auth
-provider and package inventories add context to the report but rarely
-findings of their own.
-
-Ways to close the gaps, from least to most access:
-
-1. Have an administrator export **Setup → Certificate and Key Management** and
-   **Setup → Installed Packages** and attach them to the report.
-2. Add *Manage Certificates* to the scanning user for the duration of the scan.
-   It is the only one of these permissions with a narrow scope.
-3. Run the scan once as an administrator.
-
-The permissions above were found by granting them one at a time to the test
-user and querying again. *Download AppExchange Packages* could not be granted
-in isolation (Salesforce makes it depend on create access to every object), so
-that line is the one we have not confirmed by testing.
+After the scan, remove the add-on (or let it expire) and deactivate the user if
+it is not needed again.
 
 ## How we tested it
 
 In a fresh scratch org seeded from `salesforce/` plus a self-signed
 certificate, a SAML SSO configuration with an RSA-SHA1 identity provider
-certificate, an OpenID Connect auth provider and an External Credential, we
-ran the full scan as the scratch-org System Administrator and as a
-`Minimum Access - Salesforce` user with only this permission set:
+certificate, an OpenID Connect auth provider and an External Credential, we ran
+the full scan as the scratch-org System Administrator and as a
+`Minimum Access - Salesforce` user:
 
-| | Administrator | Read-only user |
-| --- | --- | --- |
-| Findings | 23 | 22 |
-| CBOM components | 30 | 29 |
-| Data-sensitivity profile (11 objects, 15 entries) | identical | identical |
+| | Administrator | Base set | Base set + add-on |
+| --- | --- | --- | --- |
+| Findings | 23 | 22 | 23 |
+| CBOM components | 30 | 29 | 30 |
+| Data-sensitivity profile | 15 entries | identical | identical |
 
-The only missing finding is the self-signed certificate (Certificate is not
-visible, see above). The other 22 findings are identical field for field,
-including severity and priority band. A user on `Minimum Access - API Only
-Integrations` with the Salesforce Integration license produced the same 22
-findings.
+With the base set, the only missing finding is the self-signed certificate;
+the other 22 are identical field for field, including severity and priority
+band. With the add-on, every finding, every CBOM component and the data
+profile are identical to the administrator scan. A user on `Minimum Access -
+API Only Integrations` with the Salesforce Integration license and the base set
+produced the same 22 findings as the Salesforce-license user.
 
-Two scanner changes made this parity possible, and they ship with this
-permission set:
+The scratch org had no managed packages installed, so the administrator
+package inventory was empty too; managed packages remain skipped for the
+scanning user, as described above.
+
+Two scanner changes made this possible, and they ship with these permission
+sets:
 
 - Apex source is read through the REST API when the Tooling API refuses it.
   The Tooling API's `ApexClass` needs *Author Apex*; the REST `ApexClass`
   carries the same source and needs only *View Setup and Configuration*.
 - Field classification is read through the Tooling API, which is not limited
   by the scanning user's field-level security. Before, a user without field
-  access saw an empty data-sensitivity profile and every finding was ranked
-  as if the org held personal data.
+  access saw an empty data-sensitivity profile and every finding was ranked as
+  if the org held personal data.

@@ -102,12 +102,15 @@ Read `ok`, then each entry in `checks` (`node`, `sf-cli`, `orgs`,
   `sf org create scratch`.
 - **Permissions.** The scanning user needs API access and *View Setup and
   Configuration*. Anything it cannot read shows up as incomplete coverage.
-  When the customer will not scan as an administrator, point them to the
-  read-only `QuantumShield_Scanner` permission set in
-  `salesforce/scanner-permissions/` (Minimum Access profile + this set).
-  Expect certificates and managed packages `skipped`, and Connected Apps and
-  SSO `partial`: Salesforce shows those objects only to users with
-  configuration rights, and the coverage detail names the permission.
+  When the customer will not scan as an administrator, point them to
+  `salesforce/scanner-permissions/`: the read-only `QuantumShield_Scanner`
+  permission set on a Minimum Access user. With it alone, certificates and
+  managed packages are `skipped` and Connected Apps and SSO `partial`
+  (Salesforce shows those objects only to users with configuration rights;
+  the coverage detail names the permission). The optional
+  `QuantumShield_Scanner_Full_Coverage` add-on closes all but managed
+  packages; it is not read-only, so the customer decides, ideally with an
+  expiry date on the assignment.
 
 ## 3. Scan
 

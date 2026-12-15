@@ -57,6 +57,44 @@ const PROD_ORIGIN = 'https://quantumshield.opensf.foundation';
         </div>
       </article>
 
+      <article class="qs-card" id="permissions">
+        <div class="qs-card-head"><h3>Without a System Administrator · scanner permission sets</h3></div>
+        <div class="qs-card-body">
+          <p class="sub" style="margin-top:0;">
+            The scan runs fine as a System Administrator. If you would rather not, the repo ships two permission sets in <span class="mono" style="color:var(--ink)">salesforce/scanner-permissions/</span> for a dedicated user on a Minimum Access profile.
+          </p>
+          <ol class="cors-steps" style="list-style:none;padding:0;">
+            <li class="cors-step">
+              <div class="num">1</div>
+              <div class="body">
+                As an administrator, deploy them: <span class="mono" style="color:var(--ink);overflow-wrap:anywhere;">sf project deploy start --metadata-dir salesforce/scanner-permissions --target-org &lt;admin-alias&gt;</span>.
+              </div>
+            </li>
+            <li class="cors-step">
+              <div class="num">2</div>
+              <div class="body">
+                Create a user on <span class="mono" style="color:var(--ink)">Minimum Access - Salesforce</span> and assign <span class="mono" style="color:var(--ink)">QuantumShield_Scanner</span>. It is read-only: API access and read access to Setup metadata, no records and no configuration changes.
+              </div>
+            </li>
+            <li class="cors-step">
+              <div class="num">3</div>
+              <div class="body">
+                For the same results as an administrator scan, also assign <span class="mono" style="color:var(--ink)">QuantumShield_Scanner_Full_Coverage</span>, ideally with an expiry date. Salesforce shows certificates, classic Connected Apps and auth providers only to users who can change configuration, so this add-on is not read-only.
+              </div>
+            </li>
+            <li class="cors-step">
+              <div class="num">4</div>
+              <div class="body">
+                Sign in as that user with <span class="mono" style="color:var(--ink)">sf org login web</span> and scan as usual. Anything the user cannot see is listed under scan coverage with the permission that would close the gap.
+              </div>
+            </li>
+          </ol>
+          <p class="sub" style="margin-bottom:0;">
+            Every permission, the risks of the add-on and the test results are in the <a href="https://github.com/OpenSystemsFoundation/quantum-shield/blob/main/salesforce/scanner-permissions/README.md" style="color:var(--navy-600);font-weight:600;">scanner permissions guide</a>.
+          </p>
+        </div>
+      </article>
+
       <article class="qs-card" id="agents">
         <div class="qs-card-head"><h3>With an AI agent · skill included</h3></div>
         <div class="qs-card-body">

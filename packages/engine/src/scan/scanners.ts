@@ -56,12 +56,16 @@ function unavailableNote(objectName: string): string {
  * Setup objects that the read-only QuantumShield_Scanner permission set
  * cannot read, with the permission Salesforce requires instead (see
  * salesforce/scanner-permissions/README.md). None of these permissions is
- * read-only, which is why the permission set leaves them out.
+ * read-only; the QuantumShield_Scanner_Full_Coverage add-on grants the first
+ * three.
  */
 const PERMISSION_HINTS: Record<string, string> = {
-  Certificate: 'Salesforce shows certificates only to users with "Manage Certificates"',
-  ConnectedApplication: 'Salesforce shows Connected Apps only to users with "Customize Application"',
-  AuthProvider: 'Salesforce shows auth providers only to users with "Customize Application" and "Manage Auth. Providers"',
+  Certificate:
+    'Salesforce shows certificates only to users with "Manage Certificates" (in the QuantumShield_Scanner_Full_Coverage permission set)',
+  ConnectedApplication:
+    'Salesforce shows Connected Apps only to users with "Customize Application" (in the QuantumShield_Scanner_Full_Coverage permission set)',
+  AuthProvider:
+    'Salesforce shows auth providers only to users with "Customize Application" and "Manage Auth. Providers" (in the QuantumShield_Scanner_Full_Coverage permission set)',
   InstalledSubscriberPackage: 'Salesforce shows installed packages only to package administrators ("Download AppExchange Packages")',
 };
 

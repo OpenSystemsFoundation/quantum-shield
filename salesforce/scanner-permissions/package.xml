@@ -2,6 +2,7 @@
 <Package xmlns="http://soap.sforce.com/2006/04/metadata">
     <types>
         <members>QuantumShield_Scanner</members>
+        <members>QuantumShield_Scanner_Full_Coverage</members>
         <name>PermissionSet</name>
     </types>
     <version>66.0</version>
