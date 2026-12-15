@@ -8,16 +8,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **Scanner permission sets.** `salesforce/scanner-permissions/` lets a
-  dedicated Minimum Access user run the scan instead of a System
-  Administrator. `QuantumShield_Scanner` is read-only (API Enabled, View
-  Setup and Configuration, View Roles, View External Client Apps).
-  `QuantumShield_Scanner_Full_Coverage` is an optional add-on for
-  certificates, classic Connected Apps and auth providers, which Salesforce
-  shows only to users with configuration rights. Tested against an
-  administrator scan: identical results with both sets, all but the
-  certificate finding with the base set. The README documents every
-  permission, installation, usage and the one gap (managed packages).
+- **Scanner permission set.** `salesforce/scanner-permissions/` holds
+  `QuantumShield_Scanner`, so a dedicated user on a Minimum Access profile
+  can run the scan instead of a System Administrator, with the same results
+  (tested finding for finding). A script adds the managed-package
+  permission, whose dependencies differ per org. The guide documents every
+  permission, installation and usage.
 
 ### Changed
 

@@ -53,20 +53,20 @@ function unavailableNote(objectName: string): string {
 }
 
 /**
- * Setup objects that the read-only QuantumShield_Scanner permission set
- * cannot read, with the permission Salesforce requires instead (see
- * salesforce/scanner-permissions/README.md). None of these permissions is
- * read-only; the QuantumShield_Scanner_Full_Coverage add-on grants the first
- * three.
+ * Setup objects that Salesforce shows only to users with configuration
+ * rights, with the permission it requires. The QuantumShield_Scanner
+ * permission set (salesforce/scanner-permissions) grants all of them; these
+ * hints name the gap when a scanning user's set is incomplete.
  */
 const PERMISSION_HINTS: Record<string, string> = {
   Certificate:
-    'Salesforce shows certificates only to users with "Manage Certificates" (in the QuantumShield_Scanner_Full_Coverage permission set)',
+    'Salesforce shows certificates only to users with "Manage Certificates" (part of the QuantumShield_Scanner permission set)',
   ConnectedApplication:
-    'Salesforce shows Connected Apps only to users with "Customize Application" (in the QuantumShield_Scanner_Full_Coverage permission set)',
+    'Salesforce shows Connected Apps only to users with "Customize Application" (part of the QuantumShield_Scanner permission set)',
   AuthProvider:
-    'Salesforce shows auth providers only to users with "Customize Application" and "Manage Auth. Providers" (in the QuantumShield_Scanner_Full_Coverage permission set)',
-  InstalledSubscriberPackage: 'Salesforce shows installed packages only to package administrators ("Download AppExchange Packages")',
+    'Salesforce shows auth providers only to users with "Customize Application" and "Manage Auth. Providers" (part of the QuantumShield_Scanner permission set)',
+  InstalledSubscriberPackage:
+    'Salesforce shows installed packages only to users with "Download AppExchange Packages" (added to the QuantumShield_Scanner permission set by salesforce/scanner-permissions/scripts/enable-managed-packages.mjs)',
 };
 
 interface QueryAttempt {

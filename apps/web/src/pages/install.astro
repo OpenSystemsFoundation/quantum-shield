@@ -58,39 +58,39 @@ const PROD_ORIGIN = 'https://quantumshield.opensf.foundation';
       </article>
 
       <article class="qs-card" id="permissions">
-        <div class="qs-card-head"><h3>Without a System Administrator · scanner permission sets</h3></div>
+        <div class="qs-card-head"><h3>Without the System Administrator profile · scanner permission set</h3></div>
         <div class="qs-card-body">
           <p class="sub" style="margin-top:0;">
-            The scan runs fine as a System Administrator. If you would rather not, the repo ships two permission sets in <span class="mono" style="color:var(--ink)">salesforce/scanner-permissions/</span> for a dedicated user on a Minimum Access profile.
+            The scan normally runs as a System Administrator. If you would rather not use that profile, the repo ships the <span class="mono" style="color:var(--ink)">QuantumShield_Scanner</span> permission set in <span class="mono" style="color:var(--ink)">salesforce/scanner-permissions/</span> for a dedicated user on a Minimum Access profile. It gives the same results as an administrator scan.
           </p>
           <ol class="cors-steps" style="list-style:none;padding:0;">
             <li class="cors-step">
               <div class="num">1</div>
               <div class="body">
-                As an administrator, deploy them: <span class="mono" style="color:var(--ink);overflow-wrap:anywhere;">sf project deploy start --metadata-dir salesforce/scanner-permissions --target-org &lt;admin-alias&gt;</span>.
+                As an administrator, deploy it: <span class="mono" style="color:var(--ink);overflow-wrap:anywhere;">sf project deploy start --metadata-dir salesforce/scanner-permissions --target-org &lt;admin-alias&gt;</span>.
               </div>
             </li>
             <li class="cors-step">
               <div class="num">2</div>
               <div class="body">
-                Create a user on <span class="mono" style="color:var(--ink)">Minimum Access - Salesforce</span> and assign <span class="mono" style="color:var(--ink)">QuantumShield_Scanner</span>. It is read-only: API access and read access to Setup metadata, no records and no configuration changes.
+                Add managed-package access, whose required permissions differ per org: <span class="mono" style="color:var(--ink);overflow-wrap:anywhere;">node salesforce/scanner-permissions/scripts/enable-managed-packages.mjs --target-org &lt;admin-alias&gt;</span>. Skip this step if you do not need the package list.
               </div>
             </li>
             <li class="cors-step">
               <div class="num">3</div>
               <div class="body">
-                For the same results as an administrator scan, also assign <span class="mono" style="color:var(--ink)">QuantumShield_Scanner_Full_Coverage</span>, ideally with an expiry date. Salesforce shows certificates, classic Connected Apps and auth providers only to users who can change configuration, so this add-on is not read-only.
+                Create a user on <span class="mono" style="color:var(--ink)">Minimum Access - Salesforce</span> and assign <span class="mono" style="color:var(--ink)">QuantumShield Scanner</span>, ideally with an expiry date. Salesforce only shows certificates, Connected Apps, auth providers and installed packages to users who can change configuration, so the permission set is not read-only.
               </div>
             </li>
             <li class="cors-step">
               <div class="num">4</div>
               <div class="body">
-                Sign in as that user with <span class="mono" style="color:var(--ink)">sf org login web</span> and scan as usual. Anything the user cannot see is listed under scan coverage with the permission that would close the gap.
+                Sign in as that user with <span class="mono" style="color:var(--ink)">sf org login web</span> and scan as usual. The scan itself only reads.
               </div>
             </li>
           </ol>
           <p class="sub" style="margin-bottom:0;">
-            Every permission, the risks of the add-on and the test results are in the <a href="https://github.com/OpenSystemsFoundation/quantum-shield/blob/main/salesforce/scanner-permissions/README.md" style="color:var(--navy-600);font-weight:600;">scanner permissions guide</a>.
+            Every permission it grants, why, and how we tested it: <a href="https://github.com/OpenSystemsFoundation/quantum-shield/blob/main/salesforce/scanner-permissions/README.md" style="color:var(--navy-600);font-weight:600;">scanner permission set guide</a>.
           </p>
         </div>
       </article>
