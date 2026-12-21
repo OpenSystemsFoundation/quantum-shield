@@ -162,9 +162,22 @@ interface NamedCredentialRecord {
   Id: string;
   DeveloperName: string;
   MasterLabel: string;
-  Endpoint?: string;
+  Endpoint?: string | null;
   PrincipalType?: string;
 }
+
+interface NamedCredentialUrlRecord {
+  NamedCredentialId: string;
+  ParameterValue?: string | null;
+}
+
+/**
+ * NamedCredential.Endpoint is only filled for legacy named credentials.
+ * The current kind (secured and private endpoints, API v56 and later) keeps
+ * its URL in a parameter record, which only the Tooling API exposes.
+ */
+export const NAMED_CREDENTIAL_URL_SOQL =
+  "SELECT NamedCredentialId, ParameterValue FROM NamedCredentialParameter WHERE ParameterType = 'Url'";
 
 interface ExternalCredentialRecord {
   Id: string;
@@ -369,6 +382,31 @@ function connectedAppsScanner(): Scanner {
   };
 }
 
+/**
+ * Endpoint URLs of non-legacy named credentials, by NamedCredential id.
+ * Returns `null` when they could not be read; the reason is recorded in
+ * `outcomes`, which makes the category `partial`.
+ */
+async function namedCredentialUrls(
+  client: ScanClient,
+  outcomes: ObjectOutcomes,
+): Promise<Map<string, string> | null> {
+  try {
+    const res = await queryFirstAvailable<NamedCredentialUrlRecord>(client, [
+      { api: 'toolingQuery', soql: NAMED_CREDENTIAL_URL_SOQL },
+    ]);
+    if (res) {
+      return new Map(
+        res.records.flatMap((r) => (r.ParameterValue ? [[r.NamedCredentialId, r.ParameterValue] as const] : [])),
+      );
+    }
+    outcomes.notAvailable('NamedCredentialParameter');
+  } catch (err) {
+    outcomes.failed('NamedCredentialParameter', err);
+  }
+  return null;
+}
+
 function namedCredentialsScanner(): Scanner {
   return {
     category: 'named-credentials',
@@ -385,13 +423,27 @@ function namedCredentialsScanner(): Scanner {
         ]);
         if (nc) {
           outcomes.ok();
+          const urls = nc.records.some((r) => !r.Endpoint)
+            ? await namedCredentialUrls(client, outcomes)
+            : new Map<string, string>();
+          const withoutUrl: string[] = [];
           for (const r of nc.records) {
+            const endpointUrl = r.Endpoint || urls?.get(r.Id);
+            if (!endpointUrl) withoutUrl.push(r.DeveloperName);
             emit({
               kind: 'named-credential',
               name: r.MasterLabel ?? r.DeveloperName,
               identifier: r.Id,
-              endpointUrl: r.Endpoint,
+              endpointUrl,
             });
+          }
+          // Without a URL no endpoint rule can fire, so say it was not
+          // checked. When the lookup itself failed, that is already recorded.
+          if (urls && withoutUrl.length > 0) {
+            outcomes.failed(
+              'NamedCredential',
+              `no endpoint URL could be read for ${withoutUrl.slice(0, 5).join(', ')}${withoutUrl.length > 5 ? ` and ${withoutUrl.length - 5} more` : ''}`,
+            );
           }
         } else {
           outcomes.notAvailable('NamedCredential');

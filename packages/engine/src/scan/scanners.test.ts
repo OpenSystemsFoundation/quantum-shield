@@ -9,6 +9,7 @@ import {
   ScannerSkipError,
   sessionTimeoutToMinutes,
   stripApexComments,
+  NAMED_CREDENTIAL_URL_SOQL,
   REMOTE_SITE_SOQL,
   REMOTE_SITE_SOQL_NO_NAME,
   SAML_SOQL,
@@ -54,6 +55,48 @@ async function runCategory(category: string, handler: Handler) {
 }
 
 const objectOf = (soql: string) => /FROM (\w+)/.exec(soql)![1];
+
+describe('named credential endpoints', () => {
+  const LEGACY = { Id: '0XA1', DeveloperName: 'Legacy', MasterLabel: 'Legacy', Endpoint: 'https://legacy.example.com' };
+  const SECURED = { Id: '0XA2', DeveloperName: 'Secured', MasterLabel: 'Secured', Endpoint: null };
+  const scan = (credentials: unknown[], urls: unknown[] | Error) => {
+    const urlQueries: string[] = [];
+    return runCategory('named-credentials', (api, soql) => {
+      const object = objectOf(soql);
+      if (object === 'NamedCredential') return credentials;
+      if (object === 'NamedCredentialParameter') {
+        urlQueries.push(`${api}:${soql}`);
+        return urls;
+      }
+      return [];
+    }).then((r) => ({ ...r, urlQueries }));
+  };
+
+  it('reads the URL of non-legacy credentials from NamedCredentialParameter', async () => {
+    const { assets, error, urlQueries } = await scan(
+      [LEGACY, SECURED],
+      [{ NamedCredentialId: '0XA2', ParameterValue: 'http://secured.example.com/v1' }],
+    );
+    expect(error).toBeUndefined();
+    expect(urlQueries).toEqual([`toolingQuery:${NAMED_CREDENTIAL_URL_SOQL}`]);
+    expect(assets.map((a) => a.endpointUrl)).toEqual(['https://legacy.example.com', 'http://secured.example.com/v1']);
+  });
+
+  it('does not ask for parameters when every credential is legacy', async () => {
+    const { error, urlQueries } = await scan([LEGACY], new Error('not expected'));
+    expect(error).toBeUndefined();
+    expect(urlQueries).toEqual([]);
+  });
+
+  it('is partial, never clean, when a URL cannot be read', async () => {
+    for (const urls of [[], INVALID_TYPE('NamedCredentialParameter'), new SalesforceApiError('boom', 500, 'boom', 'test')]) {
+      const { assets, error } = await scan([LEGACY, SECURED], urls);
+      expect(assets).toHaveLength(2);
+      expect(error).toBeInstanceOf(ScannerPartialError);
+      expect((error as Error).message).toMatch(/NamedCredential/);
+    }
+  });
+});
 
 describe('INVALID_TYPE is never read as "the org has none"', () => {
   it('finds External Client Apps through REST when Tooling does not expose them (API v66)', async () => {

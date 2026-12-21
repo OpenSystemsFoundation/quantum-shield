@@ -6,6 +6,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] — 2026-12-21
+
+### Fixed
+
+- **Named Credentials that are not legacy are now checked.** Salesforce leaves
+  `NamedCredential.Endpoint` empty for them, so earlier versions listed them
+  without a URL, raised no finding and still marked the category `scanned`.
+  The URL is now read from `NamedCredentialParameter`; if it cannot be read,
+  the category is `partial` and names the credentials. Re-scan orgs that use
+  them: new findings may appear.
+- **Browser scans that cannot reach the org show the CORS setup steps**
+  instead of a raw network error, and *Test again* starts a new scan.
+- **The `npx` command on the website** pointed at the GitHub repository, which
+  stopped working in 0.1.0. It now uses `@opensf/qshield`.
+
 ### Added
 
 - **Scanner permission set.** `salesforce/scanner-permissions/` holds

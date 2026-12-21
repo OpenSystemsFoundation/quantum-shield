@@ -64,6 +64,11 @@ export class SalesforceApiError extends Error {
   }
 }
 
+/** True on a page and in a Web Worker, where the browser app runs its scans and `document` does not exist. */
+function isBrowser(): boolean {
+  return typeof document !== 'undefined' || 'WorkerGlobalScope' in globalThis;
+}
+
 export interface QueryResult<T> {
   totalSize: number;
   done: boolean;
@@ -110,7 +115,7 @@ export class SfClient implements ScanClient {
       // block (the allowlist step in Setup → CORS). In Node there is no CORS
       // — a rejected fetch is a transport problem, and telling a CLI user to
       // reconfigure CORS would be misleading.
-      if (typeof document !== 'undefined') {
+      if (isBrowser()) {
         throw new CorsBlockedError(
           `The browser blocked or could not complete the request to ${url}. ` +
             `This usually means the org has not added this site's origin in Setup → CORS — ` +

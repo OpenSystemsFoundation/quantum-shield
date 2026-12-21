@@ -40,7 +40,7 @@ const scannersSource = `${repo}/blob/main/packages/engine/src/scan/scanners.ts`;
             </li>
             <li>
               <strong>Run the scan:</strong>
-              <code>npx -y github:OpenSystemsFoundation/quantum-shield scan --target-org my-org</code>
+              <code>npx -y @opensf/qshield scan --target-org my-org</code>
             </li>
             <li>
               <strong>Open the report</strong> in <span class="mono">./qshield-out/</span>. There's a PDF to read and a CSV to sort or hand off, plus JSON if you want it.
@@ -112,7 +112,7 @@ const scannersSource = `${repo}/blob/main/packages/engine/src/scan/scanners.ts`;
           <div class="reads-item">
             <h3>It only reads setup metadata</h3>
             <p>
-              <span class="mono">Certificate</span>, <span class="mono">SamlSsoConfig</span>, <span class="mono">AuthProvider</span>, <span class="mono">RemoteSiteSetting</span>, <span class="mono">NamedCredential</span>, <span class="mono">ExternalCredential</span>, <span class="mono">ConnectedApplication</span>, <span class="mono">ExternalClientApplication</span>, <span class="mono">TenantSecret</span>, <span class="mono">SessionSettings</span>, <span class="mono">InstalledSubscriberPackage</span>, and the source of your own Apex classes and triggers, which it searches for <span class="mono">Crypto.*</span> calls.
+              <span class="mono">Certificate</span>, <span class="mono">SamlSsoConfig</span>, <span class="mono">AuthProvider</span>, <span class="mono">RemoteSiteSetting</span>, <span class="mono">NamedCredential</span>, <span class="mono">NamedCredentialParameter</span>, <span class="mono">ExternalCredential</span>, <span class="mono">ConnectedApplication</span>, <span class="mono">ExternalClientApplication</span>, <span class="mono">TenantSecret</span>, <span class="mono">SessionSettings</span>, <span class="mono">InstalledSubscriberPackage</span>, and the source of your own Apex classes and triggers, which it searches for <span class="mono">Crypto.*</span> calls.
             </p>
             <p>
               To rank findings it reads field <em>definitions</em> (<span class="mono">EntityDefinition</span>, <span class="mono">FieldDefinition</span>, <span class="mono">EntityParticle</span>): which objects exist and how fields are classified. It never queries records or field values.
