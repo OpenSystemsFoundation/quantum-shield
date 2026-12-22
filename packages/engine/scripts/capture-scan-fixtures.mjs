@@ -31,6 +31,11 @@ const QUERY_PLAN = [
     kind: 'query',
     soql: 'SELECT Id, DeveloperName, MasterLabel, Endpoint, PrincipalType FROM NamedCredential',
   },
+  // Endpoint URLs of non-legacy named credentials.
+  {
+    kind: 'toolingQuery',
+    soql: "SELECT NamedCredentialId, ParameterValue FROM NamedCredentialParameter WHERE ParameterType = 'Url'",
+  },
   // ExternalCredential: Tooling first, REST as the fallback.
   {
     kind: 'toolingQuery',

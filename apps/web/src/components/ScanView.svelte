@@ -146,6 +146,14 @@
 
   onDestroy(() => disposeWorker());
 
+  /** A scan id is never re-run (see onMount), so trying again means a new id. */
+  function retryScan() {
+    const url = new URL(window.location.href);
+    url.hash = '';
+    url.searchParams.set('id', `scan-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+    window.location.assign(url);
+  }
+
   function handleEvent(event: ScanEvent) {
     switch (event.type) {
       case 'started':
@@ -268,8 +276,8 @@
           <div class="head">
             <div class="ico">!</div>
             <div>
-              <h4>One-time setup required</h4>
-              <p class="sub">Browser mode only: this Salesforce org has not yet whitelisted QuantumShield's origin.</p>
+              <h4>The browser could not reach this org</h4>
+              <p class="sub">This usually means the org does not allow requests from this site yet. If you have already set that up, check your network connection and test again.</p>
             </div>
           </div>
           <p style="margin:12px 0 0;font-size:12.5px;color:var(--ink-2);">
@@ -280,7 +288,7 @@
             <button type="button" onclick={() => navigator.clipboard.writeText(window.location.origin)}>Copy</button>
           </div>
           <div style="margin-top:16px;display:flex;gap:10px;">
-            <button type="button" class="qs-btn qs-btn-primary" onclick={() => window.location.reload()}>Test again</button>
+            <button type="button" class="qs-btn qs-btn-primary" onclick={retryScan}>Test again</button>
             <a href="/install#cors" class="qs-btn">Browser guide</a>
           </div>
         </div>

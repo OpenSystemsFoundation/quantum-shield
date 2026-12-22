@@ -118,7 +118,7 @@ All read-only. All queries are scoped to metadata and configuration; we never re
 - Risk: surfaced as inventory for manual review, not as findings with invented parameters.
 
 **Named Credentials and External Credentials**
-- Source: `NamedCredential` via the REST API; `ExternalCredential` via the Tooling API (REST fallback).
+- Source: `NamedCredential` via the REST API, plus `NamedCredentialParameter` via the Tooling API for the URL of non-legacy credentials, whose `Endpoint` is empty; `ExternalCredential` via the Tooling API (REST fallback).
 - Crypto elements: endpoint URL, configured authentication protocol as reported.
 - Risk: plaintext HTTP endpoints; weak authentication protocols where the API states them.
 

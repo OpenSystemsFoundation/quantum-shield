@@ -108,8 +108,10 @@ test.describe('PDF preview (dev)', () => {
     const csv = await page.evaluate(() => window.__quantumShield?.csv ?? '');
     const lines = csv.split('\r\n');
     expect(lines.length).toBeGreaterThan(2);
+    const header = lines[0].split(',');
     expect(lines[0]).toContain('id,category,severity,regulatoryStatus');
-    expect(lines[1]).toMatch(/^F-/);
+    // The fixture's cells before `id` hold no quoted commas.
+    expect(lines[1].split(',')[header.indexOf('id')]).toMatch(/^F-/);
   });
 
   test('PDF download button yields valid PDF bytes', async ({ page }) => {

@@ -143,7 +143,7 @@ All read-only, metadata and configuration only — never record data, field valu
 |---|---|---|
 | X.509 certificates (SSO, integrations) | Tooling API `Certificate` | RSA key size as reported by the API; quantum-vulnerable asymmetric keys, undersized RSA |
 | Connected Apps & External Client Apps | Tooling API `ConnectedApplication`; `ExternalClientApplication` via REST, falling back to Tooling | **Inventory only.** Salesforce's API does not expose OAuth signing-key configuration, so no key-size claims are made — review JWT certificates manually in Setup |
-| Named Credentials & External Credentials | REST API `NamedCredential`; Tooling API `ExternalCredential` | Non-HTTPS endpoints; configured authentication protocol as reported by the API |
+| Named Credentials & External Credentials | REST API `NamedCredential`; Tooling API `NamedCredentialParameter` (URLs of non-legacy credentials) and `ExternalCredential` | Non-HTTPS endpoints; configured authentication protocol as reported by the API |
 | Remote Site Settings | Tooling API `RemoteSiteSetting` | Non-HTTPS endpoints (active sites only) |
 | TLS endpoints (CLI only, `--probe-tls`) | Live `node:tls` handshake | Negotiated TLS version, cipher and key-exchange group; TLS 1.0/1.1 flagged as critical, TLS 1.2 as HNDL-exposed, static RSA key exchange (no forward secrecy) as critical. Probes run from your machine, not from Salesforce, so findings note that Salesforce callouts should still be assumed classical even when the endpoint supports a hybrid KEM. Hybrid-KEM support (X25519MLKEM768, SecP256r1MLKEM768) is decided by a second handshake that offers only a hybrid group: success means supported, a TLS refusal means not. This needs a local OpenSSL ≥ 3.5 — on older stacks, or if that handshake fails for a network reason, the verdict is *unknown*, not "no hybrid". Certificates are not verified during the probe (so endpoints behind a private CA are still inspected); an untrusted chain is noted on the asset. Up to three handshakes per endpoint; no request is sent |
 | SAML SSO & Auth Providers | REST API `SamlSsoConfig`, `AuthProvider` | SAML request-signature method (`RSA-SHA1` vs `RSA-SHA256`); auth providers inventoried by type. Certificate key sizes are not exposed by the API and are not guessed: RSA request signing is reported as "RSA with an unknown key size" |
@@ -178,7 +178,7 @@ Rules are generated from the Markdown frontmatter at build time (`npm run sync:r
 - **HNDL flag scope.** Harvest-now-decrypt-later is flagged only for key establishment and encryption (HTTPS callouts and probed TLS endpoints). Signing certificates, SAML/OIDC signing and Apex signatures are quantum-vulnerable but not harvestable, and are not flagged.
 - **API-bounded surface.** Salesforce does not expose everything (Connected App signing keys, IdP certificate details); those surfaces are inventoried, not assessed. Check the coverage section of every report.
 - **TLS probe caveat.** Hybrid-KEM verdicts depend on the local OpenSSL (≥ 3.5 required); older stacks report *unknown*. Behind a TLS-intercepting proxy the probe sees the proxy, not the endpoint.
-- **From-source beta.** No npm package; pin the commit or release tag you audit.
+- **Beta releases.** Pin the exact version you audit, for example `npx -y @opensf/qshield@0.1.2`.
 - Support is best-effort via [GitHub issues](https://github.com/OpenSystemsFoundation/quantum-shield/issues).
 
 Found a security issue? Please report it privately as described in [SECURITY.md](./SECURITY.md), not in a public issue.
