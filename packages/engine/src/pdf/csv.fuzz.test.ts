@@ -4,7 +4,7 @@
  * a round trip through a standard CSV parser and never start a cell with a
  * spreadsheet formula trigger.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { buildFindingsCsv } from './csv.js';
 import type { Finding, Report } from './types.js';
@@ -78,8 +78,8 @@ const cell = fc.oneof(
 );
 
 describe('buildFindingsCsv (fuzz)', () => {
-  it('round-trips any text and never lets a cell start with a formula trigger', () => {
-    fc.assert(
+  it('round-trips any text and never lets a cell start with a formula trigger', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.tuple(cell, cell, cell), { minLength: 1, maxLength: 5 }), (cells) => {
         const csv = buildFindingsCsv(mkReport(cells.map(([t, n, id]) => mkFinding(t, n, id))));
         const rows = parseCsv(csv);

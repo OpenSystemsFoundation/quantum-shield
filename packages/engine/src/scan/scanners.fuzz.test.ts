@@ -3,7 +3,7 @@
  * bodies come from the org being scanned, so the parser must cope with any
  * input: never throw, never hang, and never move code onto another line.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { scanApexSource, stripApexComments } from './scanners.js';
 
@@ -22,8 +22,8 @@ const apexish = fc
 const anyBody = fc.oneof(apexish, fc.string({ maxLength: 400 }), fc.string({ unit: 'binary', maxLength: 200 }));
 
 describe('stripApexComments (fuzz)', () => {
-  it('keeps length and every newline, and only ever blanks characters', () => {
-    fc.assert(
+  it('keeps length and every newline, and only ever blanks characters', async () => {
+    await fc.assert(
       fc.property(anyBody, (body) => {
         const out = stripApexComments(body);
         expect(out.length).toBe(body.length);
@@ -36,8 +36,8 @@ describe('stripApexComments (fuzz)', () => {
     );
   });
 
-  it('removes nothing from code that has no comment openers', () => {
-    fc.assert(
+  it('removes nothing from code that has no comment openers', async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 200 }).filter((s) => !s.includes('/')), (body) => {
         expect(stripApexComments(body)).toBe(body);
       }),
@@ -46,8 +46,8 @@ describe('stripApexComments (fuzz)', () => {
 });
 
 describe('scanApexSource (fuzz)', () => {
-  it('never throws and reports locations inside the source', () => {
-    fc.assert(
+  it('never throws and reports locations inside the source', async () => {
+    await fc.assert(
       fc.property(anyBody, (body) => {
         const lines = body.split('\n').length;
         const assets = scanApexSource({ id: '01p000000000001', fileName: 'Fuzz.cls', body });
