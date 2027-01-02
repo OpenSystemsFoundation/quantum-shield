@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.3] — 2027-01-02
+
 ### Changed — NIST's new schedule and the US joint statement (30 December 2026)
 
 - **New deadlines.** NIST replaced the dates in IR 8547 and SP 800-131A.

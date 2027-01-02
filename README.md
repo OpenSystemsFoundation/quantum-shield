@@ -178,7 +178,7 @@ Rules are generated from the Markdown frontmatter at build time (`npm run sync:r
 - **HNDL flag scope.** Harvest-now-decrypt-later is flagged only for key establishment and encryption (HTTPS callouts and probed TLS endpoints). Signing certificates, SAML/OIDC signing and Apex signatures are quantum-vulnerable but not harvestable, and are not flagged.
 - **API-bounded surface.** Salesforce does not expose everything (Connected App signing keys, IdP certificate details); those surfaces are inventoried, not assessed. Check the coverage section of every report.
 - **TLS probe caveat.** Hybrid-KEM verdicts depend on the local OpenSSL (≥ 3.5 required); older stacks report *unknown*. Behind a TLS-intercepting proxy the probe sees the proxy, not the endpoint.
-- **Beta releases.** Pin the exact version you audit, for example `npx -y @opensf/qshield@0.1.2`.
+- **Beta releases.** Pin the exact version you audit, for example `npx -y @opensf/qshield@0.1.3`.
 - Support is best-effort via [GitHub issues](https://github.com/OpenSystemsFoundation/quantum-shield/issues).
 
 Found a security issue? Please report it privately as described in [SECURITY.md](./SECURITY.md), not in a public issue.
