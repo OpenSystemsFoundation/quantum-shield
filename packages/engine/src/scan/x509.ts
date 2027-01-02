@@ -6,13 +6,14 @@
  */
 
 export interface PublicKeyInfo {
-  algorithm: 'RSA' | 'ECDSA';
-  /** RSA modulus bits, or the curve size for EC keys. */
+  algorithm: 'RSA' | 'ECDSA' | 'DSA';
+  /** RSA modulus bits, DSA prime bits, or the curve size for EC keys. */
   keySize: number;
   curve?: string;
 }
 
 const OID_RSA = '1.2.840.113549.1.1.1';
+const OID_DSA = '1.2.840.10040.4.1';
 const OID_EC = '1.2.840.10045.2.1';
 const EC_CURVES: Record<string, { name: string; bits: number }> = {
   '1.2.840.10045.3.1.7': { name: 'P-256', bits: 256 },
@@ -114,6 +115,12 @@ export function certificatePublicKey(input: string | Uint8Array): PublicKeyInfo 
       const [modulus] = children(der, keySeq);
       const bits = integerBits(der, modulus);
       return bits > 0 ? { algorithm: 'RSA', keySize: bits } : null;
+    }
+    if (alg === OID_DSA && params?.tag === 0x30) {
+      // Parameters are SEQUENCE { p, q, g }; the key size is the length of p.
+      const [p] = children(der, params);
+      const bits = p ? integerBits(der, p) : 0;
+      return bits > 0 ? { algorithm: 'DSA', keySize: bits } : null;
     }
     if (alg === OID_EC && params?.tag === 0x06) {
       const curve = EC_CURVES[oid(der, params)];

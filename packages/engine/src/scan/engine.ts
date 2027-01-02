@@ -350,7 +350,7 @@ function postureSentence(
       : 'None requires immediate remediation';
   const restSentence =
     rest > 0
-      ? `; the remaining ${rest} should be scheduled against the post-quantum migration milestones (NIST IR 8547: quantum-vulnerable algorithms deprecated after 2030, disallowed after 2035) or reviewed as advisories.`
+      ? `; the remaining ${rest} should be scheduled against the post-quantum migration milestones (NIST: elliptic curves below 384 bits disallowed after 2027; RSA and larger curves deprecated after 2028, planned to be disallowed after 2032) or reviewed as advisories.`
       : '.';
   return (
     `${orgName} has ${findings.length} cryptographic finding${findings.length === 1 ? '' : 's'} across ` +

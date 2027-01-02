@@ -162,6 +162,13 @@ export const GENERATED_CITATIONS = {
     "documentVersion": "Part 1 Rev 5",
     "retrievalUrl": "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
   },
+  "NIST_CRYPTO_TRANSITIONS": {
+    "sourceId": "NIST-CRYPTO-TRANSITIONS",
+    "title": "Cryptographic Algorithm Transitions",
+    "jurisdiction": "US",
+    "documentVersion": "2026-12-30",
+    "retrievalUrl": "https://csrc.nist.gov/projects/crypto-transitions/timelines"
+  },
   "NIST_IR_8547": {
     "sourceId": "NIST-IR-8547",
     "title": "Transition to Post-Quantum Cryptography Standards",
@@ -182,6 +189,13 @@ export const GENERATED_CITATIONS = {
     "jurisdiction": "US",
     "documentVersion": "2026-12",
     "retrievalUrl": "https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF"
+  },
+  "USG_PQC_STATEMENT_2026": {
+    "sourceId": "USG-PQC-STATEMENT-2026-12-30",
+    "title": "USG Follow-Up Joint Statement on Post-Quantum Cryptography",
+    "jurisdiction": "US",
+    "documentVersion": "2026-12-30",
+    "retrievalUrl": "https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/"
   },
   "FTC_SAFEGUARDS": {
     "sourceId": "FTC-Safeguards-Rule",
@@ -325,7 +339,7 @@ export const GENERATED_SOURCE_VERSIONS = [
   {
     "sourceId": "NIST-SP-800-131A-r2",
     "documentVersion": "Rev 2",
-    "retrievedAt": "2026-11-17"
+    "retrievedAt": "2027-01-02"
   },
   {
     "sourceId": "NIST-SP-800-52-r2",
@@ -343,9 +357,14 @@ export const GENERATED_SOURCE_VERSIONS = [
     "retrievedAt": "2026-04-21"
   },
   {
+    "sourceId": "NIST-CRYPTO-TRANSITIONS",
+    "documentVersion": "2026-12-30",
+    "retrievedAt": "2027-01-02"
+  },
+  {
     "sourceId": "NIST-IR-8547",
     "documentVersion": "Final (October 2026)",
-    "retrievedAt": "2026-11-17"
+    "retrievedAt": "2027-01-02"
   },
   {
     "sourceId": "NSA-CNSA-2.0",
@@ -355,7 +374,12 @@ export const GENERATED_SOURCE_VERSIONS = [
   {
     "sourceId": "NSA-PQC-ADVISORY-2026-12",
     "documentVersion": "2026-12",
-    "retrievedAt": "2026-12-03"
+    "retrievedAt": "2027-01-02"
+  },
+  {
+    "sourceId": "USG-PQC-STATEMENT-2026-12-30",
+    "documentVersion": "2026-12-30",
+    "retrievedAt": "2027-01-02"
   },
   {
     "sourceId": "FTC-Safeguards-Rule",

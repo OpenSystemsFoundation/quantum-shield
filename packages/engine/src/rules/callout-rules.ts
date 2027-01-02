@@ -48,9 +48,9 @@ function classicalCalloutRule(): Rule {
         recommendedReplacement:
           'Send this integration only the data it needs, and keep long-lived sensitive fields (identifiers, health and financial data) out of the payload or tokenised. Require TLS 1.3 on the partner endpoint so it is ready for hybrid post-quantum key exchange (X25519MLKEM768), and track Salesforce release notes for post-quantum TLS on outbound callouts.',
         rationale:
-          'Salesforce has not announced post-quantum key establishment for outbound callouts, so the keys protecting this traffic are agreed with classical elliptic-curve or RSA cryptography. An attacker who records the traffic today can decrypt it once a cryptographically relevant quantum computer exists. In December 2026 the NSA asked US national security systems to accelerate the move to post-quantum key exchange, and public analysis reads its advisory as a sign that 256-bit curves such as X25519 and P-256 may be weaker than assumed even without one; that is an inference, not a confirmed break. The risk depends on how long the data sent here must stay secret; the priority ranking weighs exactly that against a default quantum year of 2030.',
-        citations: cite('SALESFORCE_PQC_2026', 'NIST_IR_8547', 'ENISA_PQC_2024', 'NIST_FIPS_203', 'NSA_PQC_ADVISORY_2026'),
-        deadline: '2030-12-31',
+          'Salesforce has not announced post-quantum key establishment for outbound callouts, so the keys protecting this traffic are agreed with classical elliptic-curve or RSA cryptography. An attacker who records the traffic today can decrypt it once a cryptographically relevant quantum computer exists. If the key exchange uses a 256-bit curve, the risk is nearer: on 30 December 2026 five US agencies named prime-field curves other than P-384 and P-521 among the algorithms to move off quickly, and NIST disallows curves below 384 bits such as P-256 for new keys after 2027. RSA and larger curves are deprecated after 2028. The scan cannot see which one Salesforce negotiates. The risk depends on how long the data sent here must stay secret; the priority ranking weighs exactly that against a default quantum year of 2030.',
+        citations: cite('SALESFORCE_PQC_2026', 'NIST_CRYPTO_TRANSITIONS', 'USG_PQC_STATEMENT_2026', 'ENISA_PQC_2024', 'NIST_FIPS_203'),
+        deadline: '2028-12-31',
         // Only Salesforce can add post-quantum key exchange to outbound
         // callouts; the customer can limit what is sent, not fix the TLS.
         fixOwner: 'platform',

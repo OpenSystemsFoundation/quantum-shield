@@ -218,7 +218,9 @@ Finding fields worth explaining to the user:
   recorded today and decrypted later by a quantum computer ("harvest now,
   decrypt later"). Only encryption and key exchange qualify; signatures do not.
   These come first when data has a long shelf life.
-- `migrationPosture`: `replace-now` (already weak today), `plan-2030`,
+- `migrationPosture`: `replace-now` (already weak today, or on a
+  curve NIST disallows after 2027), `plan-2030` (plan the migration; the name
+  is historical, `deadline` has the date),
   `prepare-2033`, or `advisory`.
 - `regulatoryStatus`: `already-non-compliant`, `deprecated-by-date`,
   `disallowed-by-date`, or `advisory`; `deadline` is the date it applies.

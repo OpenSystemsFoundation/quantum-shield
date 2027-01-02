@@ -201,12 +201,14 @@ Every finding in the report cites at least one primary source below. The rules e
 
 **United States — primary**
 
-- **NIST IR 8547 — Transition to Post-Quantum Cryptography Standards** (final, October 2026). All quantum-vulnerable signature and key-establishment algorithms are deprecated after 2030 and disallowed after 2035, at every key size. This is the canonical US transition timeline. Everything with a "deprecated after YYYY" or "disallowed after YYYY" finding traces here.
+- **NIST — Cryptographic Algorithm Transitions** (live page, 30 December 2026). The canonical US transition timeline; it supersedes the dates in IR 8547 and SP 800-131A. Elliptic curves below 384 bits (P-256, Ed25519) are deprecated now and disallowed after 2027. RSA from 2048 bits, safe-prime Diffie-Hellman and larger curves are deprecated after 2028 and planned to be disallowed after 2032. SHA-1 outside signatures is disallowed after 2030. Every NIST deadline on a finding traces here.
+- **NIST IR 8547 — Transition to Post-Quantum Cryptography Standards** (final, October 2026). Cited for inventory and migration planning only; its 2030 / 2035 dates are superseded.
 - **NIST SP 800-131A Rev 2 — Transitioning the Use of Cryptographic Algorithms and Key Lengths.** Already-live transitions: SHA-1 signature generation and RSA below 2048 bits disallowed (since the end of 2013). Catches compliance gaps that exist today, independent of PQC. Rev 3 is an initial public draft and is not cited for present-day prohibitions.
 - **NIST SP 800-57 Part 1 — Recommendation for Key Management.** Key length recommendations, crypto period guidance. Used for key-rotation findings.
 - **NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA).** The approved replacements. Cited in every migration recommendation.
-- **NSA CNSA 2.0 — Commercial National Security Algorithm Suite 2.0.** Binding deadlines for US federal and defense. Pre-2027 prepare, 2027 start deploying PQC, 2030 deprecate classical, 2033 prohibit. These dates bind US national security systems only; findings use the NIST IR 8547 dates (2030 / 2035) and cite CNSA 2.0 as the stricter benchmark.
-- **NSA — Immediate Actions to Push Toward Post-Quantum** (December 2026). Tells US national security systems to accelerate the PQC transition now, after frontier AI companies disclosed discoveries affecting some cryptography in use; points to RSA-3072+ or P-384 as the interim. It changes no published date. Public analysis reads it as a sign that 256-bit elliptic curves (P-256, X25519, Ed25519) may be weaker than assumed against classical attack. That is an inference, not a confirmed break, so findings that rely on it say so: 256-bit ECC keys and Apex `ECDSA-SHA256` are ranked *replace now*, and TLS 1.3 endpoints on classical X25519/P-256 without a hybrid KEM are raised to high.
+- **NSA CNSA 2.0 — Commercial National Security Algorithm Suite 2.0.** Binding deadlines for US federal and defense. Pre-2027 prepare, 2027 start deploying PQC, 2030 deprecate classical, 2033 prohibit. These dates bind US national security systems only; findings use the NIST transition dates.
+- **US joint statement** (ODNI, ONCD, NSA, CISA and NIST, 30 December 2026). Names the algorithms to move off first: DSA, deprecated Diffie-Hellman groups and pairing-based cryptography immediately, then prime-field curves other than P-384 and P-521 quickly. It does not publish the attacks or list RSA. 256-bit ECC keys, Apex `ECDSA-SHA256` and TLS endpoints on classical X25519/P-256 are therefore ranked *replace now*, and a DSA identity-provider certificate is critical.
+- **NSA — Immediate Actions to Push Toward Post-Quantum** (December 2026). Tells US national security systems to accelerate the PQC transition; points to RSA-3072+ or P-384 as the interim.
 
 **Europe — secondary, enabled per org**
 
@@ -229,9 +231,10 @@ Sources are revisioned quarterly. Each source file in `packages/engine/content/r
 
 Each finding includes the specific replacement algorithm and its source document. Summary of the mapping:
 
-- **RSA (any key size) signing** → **ML-DSA (FIPS 204)** for general-purpose signatures; **SLH-DSA (FIPS 205)** when stateless hash-based assurance is preferred. NIST IR 8547 deprecates classical signatures after 2030 and disallows them after 2035 (CNSA 2.0, for national security systems: 2033).
-- **RSA key transport / ECDH key exchange** → **ML-KEM (FIPS 203)**. HQC added in 2025 as a second-source KEM; still in draft standardization as of the current cutoff. Same 2030 / 2035 timeline.
-- **ECDSA signing** → **ML-DSA** or **SLH-DSA**. Same timeline, except keys on 256-bit curves: replace now with P-384 or RSA-3072+ as the interim (NSA advisory, December 2026).
+- **RSA (any key size) signing** → **ML-DSA (FIPS 204)** for general-purpose signatures; **SLH-DSA (FIPS 205)** when stateless hash-based assurance is preferred. NIST deprecates RSA after 2028 and plans to disallow it after 2032.
+- **RSA key transport / ECDH key exchange** → **ML-KEM (FIPS 203)**. HQC added in 2025 as a second-source KEM; still in draft standardization as of the current cutoff. Same 2028 / 2032 timeline; 2027 for curves below 384 bits. Hybrids with ML-KEM stay allowed.
+- **ECDSA signing** → **ML-DSA** or **SLH-DSA**. Same timeline, except keys on curves below 384 bits: replace now with P-384 or RSA-3072+ as the interim, because NIST disallows them after 2027.
+- **DSA** → **RSA-3072+ or P-384** now, then ML-DSA. Already disallowed for signing; critical.
 - **RSA-2048** → rotate to RSA-4096 (Salesforce offers 2048 and 4096) as the interim at the next rotation, then ML-DSA / ML-KEM.
 - **AES-128 / AES-192** → **AES-256** only where a CNSA 2.0 style profile applies. NIST keeps AES-128 approved with no retirement date and rates it PQC category 1, so this is a low-severity advisory with no deadline and no HNDL flag.
 - **SHA-1** → **SHA-256 or SHA-3**. For digital signatures it is already disallowed (SP 800-131A, since 2013): "existing non-compliance". As a bare digest or in HMAC it is deprecated, with retirement at the end of 2030: high severity, not critical.
@@ -239,7 +242,7 @@ Each finding includes the specific replacement algorithm and its source document
 - **3DES** → **AES-256**. Already prohibited.
 - **Hardcoded keys (any algorithm)** → **Named Credentials + platform-managed secrets**. Not a PQC finding per se; included because the scanner encounters it during Apex analysis.
 
-For each finding, the report includes: current algorithm and parameters, recommended replacement, citation to the authoritative source, and a migration posture — **replace now** (already non-compliant or deprecated and cheap to fix), **plan for 2030** (NIST IR 8547 deprecation; disallowed after 2035), or **advisory**. A **prepare for 2033** posture exists for CNSA 2.0 scoped rules; no shipped rule uses it.
+For each finding, the report includes: current algorithm and parameters, recommended replacement, citation to the authoritative source, and a migration posture — **replace now** (already non-compliant or deprecated and cheap to fix), **plan migration** (`plan-2030` in JSON; NIST deprecation after 2028, planned disallowance after 2032), or **advisory**. A **prepare for 2033** posture exists for CNSA 2.0 scoped rules; no shipped rule uses it.
 
 Hybrid deployments (classical + PQC in parallel) are called out in the recommendation where NIST guidance explicitly endorses them as the transition strategy.
 

@@ -6,6 +6,33 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed — NIST's new schedule and the US joint statement (30 December 2026)
+
+- **New deadlines.** NIST replaced the dates in IR 8547 and SP 800-131A.
+  Findings on elliptic curves below 384 bits (P-256) now carry 31 December
+  2027, when NIST disallows them. RSA, larger curves and classical TLS key
+  exchange carry 31 December 2028, when NIST deprecates them (was 2030).
+  SHA-1 digests and HMACs stay at 2030.
+- **256-bit curves are officially at risk.** ODNI, ONCD, NSA, CISA and NIST
+  named them among the algorithms to move off quickly, so findings no longer
+  call this an inference.
+- **TLS endpoints on classical X25519 or P-256** are now *replace now* and
+  ranked Act now, for TLS 1.2 and for TLS 1.3 without a hybrid KEM. Hybrids
+  such as X25519MLKEM768 stay allowed.
+- **TLS 1.2 endpoints that choose DHE** are told to check the
+  Diffie-Hellman group, because deprecated groups are on the immediate list.
+- **Static RSA key exchange** no longer shows a 2030 deadline: NIST already
+  disallows it.
+- The `plan-2030` posture is shown as *Plan migration*. Its value in JSON
+  and VEX output is unchanged.
+
+### Added
+
+- **DSA identity-provider certificates** are recognised and reported as
+  critical (`R-DSA`). Earlier versions could not read the key.
+- **Two cited sources**: NIST *Cryptographic Algorithm Transitions* and the
+  *USG Follow-Up Joint Statement on Post-Quantum Cryptography*.
+
 ## [0.1.2] — 2026-12-21
 
 ### Fixed

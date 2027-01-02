@@ -83,7 +83,7 @@ const findings: Finding[] = [
     rationale:
       'RSA-2048 remains compliant today but is on the deprecation path. BSI TR-02102 recommends migration planning now; ENISA flags SSO signing as a migration priority because SAML assertions are long-lived and harvestable.',
     citations: [BSI_TR_02102, ENISA_PQC, NCSC_NL_PQC, NIST_FIPS_204],
-    deadline: '2030-12-31',
+    deadline: '2028-12-31',
   }),
   mkFinding({
     id: 'F-SSO-001',
@@ -135,9 +135,9 @@ const findings: Finding[] = [
   mkFinding({
     id: 'F-NC-002',
     category: 'named-credentials',
-    severity: 'medium',
+    severity: 'high',
     regulatoryStatus: 'deprecated-by-date',
-    migrationPosture: 'plan-2030',
+    migrationPosture: 'replace-now',
     effort: 'medium',
     hndlExposure: false,
     title: 'External Credential uses ECDSA-P256 client cert',
@@ -150,11 +150,11 @@ const findings: Finding[] = [
     },
     currentCrypto: 'ECDSA P-256 client authentication certificate',
     recommendedReplacement:
-      'Plan migration to ML-DSA (FIPS 204). If the partner endpoint does not yet support PQC, deploy a hybrid certificate (classical + ML-DSA) per ENISA guidance.',
+      'Replace the key with P-384 or RSA-3072 or larger now, then plan migration to ML-DSA (FIPS 204) once the partner endpoint supports it.',
     rationale:
-      'ECDSA is compliant today but deprecated by 2030 under CNSA 2.0 and BSI guidance. Partner-facing mTLS is a known migration pain point — begin coordination now.',
+      'NIST deprecated curves below 384 bits in December 2026 and disallows them for new signatures after 2027. Partner-facing mTLS is a known migration pain point — begin coordination now.',
     citations: [BSI_TR_02102, ENISA_PQC, NIST_FIPS_204],
-    deadline: '2030-12-31',
+    deadline: '2027-12-31',
   }),
   mkFinding({
     id: 'F-CA-001',
@@ -178,7 +178,7 @@ const findings: Finding[] = [
     rationale:
       'JWT signing keys in long-lived integrations are a harvest-now-decrypt-later concern — captured signed tokens can be retroactively forged if the signing key is ever recovered via a CRQC. NCSC-NL lists service-to-service authentication as a high-priority migration surface.',
     citations: [NCSC_NL_PQC, ENISA_PQC, NIST_FIPS_204, NIST_FIPS_205],
-    deadline: '2030-12-31',
+    deadline: '2028-12-31',
   }),
   mkFinding({
     id: 'F-RS-001',
@@ -272,7 +272,7 @@ const findings: Finding[] = [
     rationale:
       'Salesforce does not yet expose FIPS 204 primitives via Apex, so immediate replacement is not possible. Track the asset and migrate at platform-readiness. HNDL exposure applies because signed payloads are retained by partners.',
     citations: [ENISA_PQC, NIST_FIPS_204],
-    deadline: '2030-12-31',
+    deadline: '2028-12-31',
   }),
   mkFinding({
     id: 'F-APEX-003',
@@ -388,10 +388,10 @@ const findings: Finding[] = [
     recommendedReplacement:
       'Plan migration to ML-DSA JWKS. Coordinate with ICT third-party providers per DORA Art. 9(2). Hybrid rollout via JWKS rotation is the recommended transition pattern.',
     rationale:
-      'DORA requires financial entities to maintain state-of-the-art cryptographic protection proportional to ICT risk. RSA-2048 remains acceptable through 2030 but treasury-adjacent authentication is a priority migration surface under NIS 2 and DORA.',
+      'DORA requires financial entities to maintain state-of-the-art cryptographic protection proportional to ICT risk. RSA-2048 remains acceptable through 2028 but treasury-adjacent authentication is a priority migration surface under NIS 2 and DORA.',
     citations: [DORA, NIS2, ENISA_PQC, NIST_FIPS_204],
     overlayIds: ['dora', 'nis2'],
-    deadline: '2030-12-31',
+    deadline: '2028-12-31',
   }),
 ];
 
@@ -468,7 +468,7 @@ export const demoReport: Report = {
     byCategory: categoryCounts,
     earliestDeadline: earliest,
     hndlFindings: hndlCount,
-    postureSentence: `ACME Europe B.V. has ${findings.length} cryptographic findings across ${Object.values(categoryCounts).filter((n) => n > 0).length} asset categories. ${findings.filter((f) => f.migrationPosture === 'replace-now').length} should be remediated now, independent of the post-quantum timeline; the remainder should be scheduled against the post-quantum migration milestones (NIST IR 8547: quantum-vulnerable algorithms deprecated after 2030, disallowed after 2035) or reviewed as advisories.`,
+    postureSentence: `ACME Europe B.V. has ${findings.length} cryptographic findings across ${Object.values(categoryCounts).filter((n) => n > 0).length} asset categories. ${findings.filter((f) => f.migrationPosture === 'replace-now').length} should be remediated now, independent of the post-quantum timeline; the remainder should be scheduled against the post-quantum migration milestones (NIST: elliptic curves below 384 bits disallowed after 2027; RSA and larger curves deprecated after 2028, planned to be disallowed after 2032) or reviewed as advisories.`,
   },
   cbom: [
     { name: 'legacy_partner_signing', type: 'certificate', algorithm: 'RSA', keySize: 1024, location: 'Certificate/03S1x00000ABcDeEAB', quantumSafe: false },

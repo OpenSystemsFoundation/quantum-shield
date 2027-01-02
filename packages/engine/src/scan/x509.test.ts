@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { P256_CERT, RSA_2048_CERT, RSA_3072_CERT } from './fixtures/testCertificates.js';
+import { DSA_2048_CERT, P256_CERT, RSA_2048_CERT, RSA_3072_CERT } from './fixtures/testCertificates.js';
 import { certificatePublicKey } from './x509.js';
 
 
@@ -11,6 +11,10 @@ describe('certificatePublicKey', () => {
 
   it('reads EC curves', () => {
     expect(certificatePublicKey(P256_CERT)).toEqual({ algorithm: 'ECDSA', keySize: 256, curve: 'P-256' });
+  });
+
+  it('reads DSA prime sizes', () => {
+    expect(certificatePublicKey(DSA_2048_CERT)).toEqual({ algorithm: 'DSA', keySize: 2048 });
   });
 
   it('accepts PEM with line breaks', () => {

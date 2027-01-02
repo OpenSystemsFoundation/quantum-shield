@@ -33,10 +33,10 @@ cases:
       currentCrypto: '{{asset.algorithm}}'
       recommendedReplacement: Replace with Crypto.generateMac('hmacSHA256', ...) or hmacSHA512, and agree the change with the party that verifies the MAC.
       rationale: >-
-        HMAC over SHA-1 or MD5 is not broken the way the bare digests are, and NIST SP 800-131A Rev. 2 still accepts HMAC-SHA-1 with a key of at least 112 bits. But NIST is retiring SHA-1 from every remaining use — NIST IR 8547 records it as deprecated and disallowed in validated modules after 2030 — MD5 was never a NIST-approved hash, and BSI TR-02102 recommends neither for MACs.
+        HMAC over SHA-1 or MD5 is not broken the way the bare digests are, and NIST still tolerates HMAC-SHA-1 with a key of at least 112 bits. But its transition schedule lists it as deprecated now and disallowed for generating MACs after 2030; MD5 was never a NIST-approved hash, and BSI TR-02102 recommends neither for MACs.
       citations:
         - NIST_SP_800_131A
-        - NIST_IR_8547
+        - NIST_CRYPTO_TRANSITIONS
         - BSI_TR_02102_1
       deadline: '2030-12-31'
   - when:
@@ -56,10 +56,10 @@ cases:
       recommendedReplacement: >-
         Sign with Crypto.sign('RSA-SHA256', ...) or stronger today, and track the call for ML-DSA (FIPS 204) migration alongside the rest of the signature inventory. If the call only verifies signatures from a partner, ask the partner to re-sign with SHA-256.
       rationale: >-
-        NIST SP 800-131A has disallowed SHA-1 for digital signature generation since the end of 2013; verifying existing SHA-1 signatures is permitted for legacy use only. The underlying RSA or ECDSA primitive is additionally deprecated after 2030 and disallowed after 2035 under NIST IR 8547. Note that in Apex, the algorithm name 'RSA' is an alias for RSA-SHA1.
+        NIST SP 800-131A has disallowed SHA-1 for digital signature generation since the end of 2013; verifying existing SHA-1 signatures is permitted for legacy use only. The underlying RSA or ECDSA key is on NIST's transition schedule too: curves below 384 bits are disallowed after 2027, RSA and larger curves are deprecated after 2028. Note that in Apex, the algorithm name 'RSA' is an alias for RSA-SHA1.
       citations:
         - NIST_SP_800_131A
-        - NIST_IR_8547
+        - NIST_CRYPTO_TRANSITIONS
         - BSI_TR_02102_1
       deadline: '2013-12-31'
   - when:
@@ -97,10 +97,10 @@ cases:
       currentCrypto: SHA-1
       recommendedReplacement: Replace with Crypto.generateDigest('SHA-256', ...) or SHA3-256.
       rationale: >-
-        A bare SHA-1 digest is not yet disallowed: NIST SP 800-131A Rev. 2 still accepts SHA-1 outside digital signatures. It is deprecated, though — NIST IR 8547 records SHA-1 as deprecated for all remaining uses and disallowed in validated modules after 2030 — and practical collision attacks are public, so it must not be relied on for collision resistance.
+        A bare SHA-1 digest is not yet disallowed, but NIST's transition schedule lists SHA-1 outside digital signatures as deprecated now and disallowed after 2030, and practical collision attacks are public, so it must not be relied on for collision resistance.
       citations:
         - NIST_SP_800_131A
-        - NIST_IR_8547
+        - NIST_CRYPTO_TRANSITIONS
         - BSI_TR_02102_1
       deadline: '2030-12-31'
   - when:
@@ -147,7 +147,7 @@ cases:
         values:
           - ECDSA-SHA256
     result:
-      title: 'Apex uses ECDSA-SHA256 signatures — check for a 256-bit curve'
+      title: 'Apex uses ECDSA-SHA256 signatures — check for a P-256 key, disallowed after 2027'
       severity: high
       regulatoryStatus: deprecated-by-date
       migrationPosture: replace-now
@@ -157,12 +157,13 @@ cases:
       recommendedReplacement: >-
         Check which key this call signs with. If it is on a 256-bit curve (P-256), move to Crypto.sign('ECDSA-SHA384', ...) with a P-384 key, or to RSA-SHA256 with a key of at least 3072 bits, and agree the change with the party that verifies the signature. Track the call for ML-DSA (FIPS 204) once Apex supports it.
       rationale: >-
-        ECDSA-SHA256 is normally paired with a P-256 key. In December 2026 the NSA told US national security systems to accelerate the move to post-quantum cryptography after frontier AI companies disclosed discoveries affecting some cryptography in use today; public analysis reads it as a sign that 256-bit curves may be weaker than assumed against classical attack. That is an inference, not a confirmed break, and the agencies say it is not an immediate, widespread threat. A forged signature needs no recorded traffic, so if the inference holds the exposure starts when an attack is practical, not when a quantum computer arrives.
+        ECDSA-SHA256 is normally paired with a P-256 key; the scan cannot see the key itself. NIST deprecated curves below 384 bits on 30 December 2026 and disallows new signatures with them after 31 December 2027. On the same day five US agencies named ECDSA P-256 among the algorithms to move off quickly, after discoveries by frontier AI labs. They have not published the attack or its cost, so this risk does not wait for a quantum computer.
       citations:
+        - NIST_CRYPTO_TRANSITIONS
+        - USG_PQC_STATEMENT_2026
         - NSA_PQC_ADVISORY_2026
-        - NIST_IR_8547
         - NIST_FIPS_204
-      deadline: '2030-12-31'
+      deadline: '2027-12-31'
   - when:
       - field: algorithm
         op: predicate
@@ -178,12 +179,11 @@ cases:
       recommendedReplacement: >-
         Plan migration to ML-DSA (FIPS 204). Where the relying party cannot yet accept PQ signatures, treat the asset as a tracked transition item and move to hybrid certificate or signature strategies as the surrounding platform permits.
       rationale: >-
-        NIST IR 8547 deprecates RSA and ECDSA signatures after 2030 and disallows them under NIST standards after 2035; NSA CNSA 2.0 sets earlier dates for US national security systems. Salesforce does not yet expose FIPS 204 primitives in Apex, so the immediate requirement is inventory and partner-readiness planning. Signatures are not exposed to harvest-now-decrypt-later: forging one requires a working attack at the time of verification, which for RSA and larger curves means a quantum computer. The December 2026 NSA advisory asks national security systems to move faster than these dates.
+        NIST's transition schedule of 30 December 2026 deprecates RSA signatures, and ECDSA on curves of 384 bits or more, after 2028 and plans to disallow them after 2032. Smaller curves are disallowed for new signatures after 2027, so check the curve if this call uses ECDSA. Salesforce does not yet expose FIPS 204 primitives in Apex, so the immediate requirement is inventory and partner-readiness planning. Signatures are not exposed to harvest-now-decrypt-later: forging one requires a working attack at the time of verification, which for RSA and larger curves means a quantum computer.
       citations:
-        - NIST_IR_8547
+        - NIST_CRYPTO_TRANSITIONS
         - NIST_FIPS_204
         - NSA_CNSA_2_0
-        - NSA_PQC_ADVISORY_2026
-      deadline: '2030-12-31'
+      deadline: '2028-12-31'
 ---
 The rule uses multiple ordered cases, all data-defined and reviewable in one document. Calls that use SHA-256 or stronger digests, HMAC-SHA256 or stronger, and AES-256 match no case: they are recorded in the cryptographic inventory (CBOM) without a finding.

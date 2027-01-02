@@ -34,9 +34,10 @@ export function isStaticRsaKeyExchange(cipher: string | undefined): boolean {
 }
 
 /**
- * Classical 256-bit elliptic-curve key-exchange groups. After the December
- * 2026 NSA advisory these are treated as possibly weaker than assumed against
- * classical attack (an inference from public analysis, not a confirmed break).
+ * Classical 256-bit elliptic-curve key-exchange groups. The joint statement of
+ * 30 December 2026 asks to move off prime-field curves other than P-384 and
+ * P-521 quickly, and NIST disallows P-256 key establishment after 2027. NIST's
+ * tables do not list X25519, so the note below does not claim that they do.
  */
 const CLASSICAL_256_BIT_GROUPS = /^(x25519|p-?256|secp256r1|prime256v1)$/i;
 
@@ -44,8 +45,18 @@ export function isClassical256BitGroup(group: string | undefined): boolean {
   return !!group && CLASSICAL_256_BIT_GROUPS.test(group.trim());
 }
 
-const NSA_ADVISORY_NOTE =
-  'In December 2026 the NSA told US national security systems to accelerate the move to post-quantum key exchange after frontier AI companies disclosed discoveries affecting some cryptography in use today. Public analysis reads it as a sign that 256-bit curves such as X25519 and P-256 may be weaker than assumed against classical attack; that is an inference, not a confirmed break.';
+const SMALL_CURVE_NOTE =
+  'The endpoint agreed its keys on a 256-bit elliptic curve. On 30 December 2026 five US agencies, including the NSA, CISA and NIST, named prime-field curves other than P-384 and P-521 among the algorithms to move off quickly, after discoveries by frontier AI labs; they have not published the attack or its cost. NIST disallows new key establishment on curves below 384 bits, such as P-256, after 31 December 2027. A hybrid that combines such a curve with ML-KEM stays allowed.';
+
+/** Last day NIST allows new key establishment on curves below 384 bits. */
+const SMALL_CURVE_DEADLINE = '2027-12-31';
+/** NIST deprecates RSA, safe-prime DH and larger curves after this day. */
+const CLASSICAL_KEX_DEADLINE = '2028-12-31';
+
+/** TLS 1.2 suites with finite-field Diffie-Hellman; the probe cannot see the group. */
+const FINITE_FIELD_DH = /^(DHE|EDH)-/i;
+const FINITE_FIELD_DH_NOTE =
+  'The endpoint chose finite-field Diffie-Hellman and the scan cannot see which group. The same statement puts deprecated Diffie-Hellman groups among the most vulnerable algorithms, to be mitigated immediately, so check the group or disable DHE cipher suites now.';
 
 function staticRsaKexRule(): Rule {
   return {
@@ -66,9 +77,8 @@ function staticRsaKexRule(): Rule {
         recommendedReplacement:
           'Disable non-ECDHE cipher suites on the endpoint and require TLS 1.3. Salesforce explicitly recommends moving integrations off RSA key exchange.',
         rationale:
-          `With static RSA key exchange every session key is encrypted to the server's long-term RSA key. Anyone who records the traffic today can decrypt all of it once that one key is recovered, whether by theft today or by Shor's algorithm later. That makes it the worst case for store-now-decrypt-later. ${PROBE_VANTAGE_NOTE}`,
-        citations: cite('SALESFORCE_PQC_2026', 'NIST_SP_800_52', 'BSI_TR_02102_1', 'NIS_CG_PQC_ROADMAP'),
-        deadline: '2030-12-31',
+          `With static RSA key exchange every session key is encrypted to the server's long-term RSA key. Anyone who records the traffic today can decrypt all of it once that one key is recovered, whether by theft today or by Shor's algorithm later. That makes it the worst case for store-now-decrypt-later. NIST already disallows this kind of RSA key transport for new connections. ${PROBE_VANTAGE_NOTE}`,
+        citations: cite('SALESFORCE_PQC_2026', 'NIST_SP_800_52', 'NIST_CRYPTO_TRANSITIONS', 'BSI_TR_02102_1', 'NIS_CG_PQC_ROADMAP'),
       };
     },
   };
@@ -113,20 +123,26 @@ function tlsVersionRule(): Rule {
       if (asset.tlsVersion === 'TLSv1.3') return null;
       // TLS 1.0 / 1.1 are reported by R-TLS-OBSOLETE instead.
       if (asset.tlsVersion !== 'TLSv1.2') return null;
+      const weakCurve = isClassical256BitGroup(asset.kexGroup);
+      const notes = [
+        weakCurve ? SMALL_CURVE_NOTE : '',
+        FINITE_FIELD_DH.test(asset.algorithm ?? '') ? FINITE_FIELD_DH_NOTE : '',
+        PROBE_VANTAGE_NOTE,
+      ].filter(Boolean);
       return {
         title: `Endpoint negotiated ${asset.tlsVersion} — PQC hybrid KEMs unavailable before TLS 1.3`,
         severity: 'high',
         regulatoryStatus: 'deprecated-by-date',
-        migrationPosture: 'plan-2030',
+        migrationPosture: weakCurve ? 'replace-now' : 'plan-2030',
         effort: 'medium',
         hndlExposure: true,
         currentCrypto: `${asset.tlsVersion}${asset.kexGroup ? ` · KEX ${asset.kexGroup}` : ''}`,
         recommendedReplacement:
           'Require TLS 1.3 on the endpoint and negotiate a hybrid KEM such as X25519MLKEM768 or SecP256r1MLKEM768. Upgrade the upstream server (or put a TLS 1.3-terminating reverse proxy in front of it) and disable TLS 1.2 for outbound callouts where the partner supports it.',
         rationale:
-          `TLS 1.2 key establishment relies on classical ECDHE / RSA which Shor's algorithm breaks outright once a cryptographically relevant quantum computer exists. Salesforce callouts to this endpoint are candidates for store-now-decrypt-later harvesting. ${NSA_ADVISORY_NOTE} ${PROBE_VANTAGE_NOTE}`,
-        citations: cite('ENISA_PQC_2024', 'NCSC_NL_PQC', 'NIST_FIPS_203', 'NIST_SP_800_52', 'NIS_CG_PQC_ROADMAP', 'SALESFORCE_PQC_2026', 'NSA_PQC_ADVISORY_2026'),
-        deadline: '2030-12-31',
+          `TLS 1.2 key establishment relies on classical ECDHE / RSA which Shor's algorithm breaks outright once a cryptographically relevant quantum computer exists. Salesforce callouts to this endpoint are candidates for store-now-decrypt-later harvesting. ${notes.join(' ')}`,
+        citations: cite('ENISA_PQC_2024', 'NCSC_NL_PQC', 'NIST_FIPS_203', 'NIST_SP_800_52', 'NIS_CG_PQC_ROADMAP', 'SALESFORCE_PQC_2026', 'NIST_CRYPTO_TRANSITIONS', 'USG_PQC_STATEMENT_2026'),
+        deadline: weakCurve ? SMALL_CURVE_DEADLINE : CLASSICAL_KEX_DEADLINE,
       };
     },
   };
@@ -151,17 +167,17 @@ function hybridKemRule(): Rule {
       return {
         title: `TLS 1.3 without hybrid KEM — still exposed to harvest-now-decrypt-later`,
         severity: weakCurve ? 'high' : 'medium',
-        regulatoryStatus: 'advisory',
-        migrationPosture: 'plan-2030',
+        regulatoryStatus: 'deprecated-by-date',
+        migrationPosture: weakCurve ? 'replace-now' : 'plan-2030',
         effort: 'medium',
         hndlExposure: true,
         currentCrypto: `TLS 1.3 · ${asset.kexGroup ?? 'classical ECDHE'}`,
         recommendedReplacement:
-          'Enable hybrid key exchange on the endpoint (X25519MLKEM768) now rather than at the 2030 deadline. For Dutch/EU environments the NCSC-NL factsheet explicitly recommends hybrids (classical + ML-KEM) during the transition period; US CNSA 2.0 aligns on the same target, and the December 2026 NSA advisory asks for it to happen faster.',
+          'Enable hybrid key exchange on the endpoint (X25519MLKEM768) now; it stays allowed after the classical curves are retired. For Dutch/EU environments the NCSC-NL factsheet explicitly recommends hybrids (classical + ML-KEM) during the transition period; US CNSA 2.0 aligns on the same target.',
         rationale:
-          `Even on TLS 1.3, a purely classical ECDHE handshake is vulnerable to Shor's once a CRQC exists. Negotiating a hybrid KEM such as X25519MLKEM768 adds post-quantum key establishment without breaking interop with classical peers. ${weakCurve ? `${NSA_ADVISORY_NOTE} ` : ''}${PROBE_VANTAGE_NOTE}`,
-        citations: cite('NCSC_NL_PQC', 'ENISA_PQC_2024', 'NIST_FIPS_203', 'NIS_CG_PQC_ROADMAP', 'NSA_PQC_ADVISORY_2026'),
-        deadline: '2030-12-31',
+          `Even on TLS 1.3, a purely classical ECDHE handshake is vulnerable to Shor's once a CRQC exists. Negotiating a hybrid KEM such as X25519MLKEM768 adds post-quantum key establishment without breaking interop with classical peers. ${weakCurve ? `${SMALL_CURVE_NOTE} ` : ''}${PROBE_VANTAGE_NOTE}`,
+        citations: cite('NCSC_NL_PQC', 'ENISA_PQC_2024', 'NIST_FIPS_203', 'NIS_CG_PQC_ROADMAP', 'NIST_CRYPTO_TRANSITIONS', 'USG_PQC_STATEMENT_2026'),
+        deadline: weakCurve ? SMALL_CURVE_DEADLINE : CLASSICAL_KEX_DEADLINE,
       };
     },
   };
