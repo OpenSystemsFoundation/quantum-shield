@@ -74,10 +74,11 @@ describe('tls probe rules', () => {
     );
     expect(findings).toHaveLength(1);
     expect(findings[0].severity).toBe('medium');
-    expect(findings[0].regulatoryStatus).toBe('advisory');
+    expect(findings[0].regulatoryStatus).toBe('deprecated-by-date');
+    expect([findings[0].migrationPosture, findings[0].deadline]).toEqual(['plan-2030', '2028-12-31']);
   });
 
-  it('raises TLS 1.3 without a hybrid KEM to high on a 256-bit curve and cites the NSA advisory', () => {
+  it('marks TLS without a hybrid KEM on a 256-bit curve for replacement now and cites the joint statement', () => {
     for (const kexGroup of ['X25519', 'prime256v1', 'P-256']) {
       const findings = evaluate(
         probedAsset({ tlsVersion: 'TLSv1.3', kexGroup, hybridKem: false }),
@@ -86,9 +87,22 @@ describe('tls probe rules', () => {
       );
       expect(findings, kexGroup).toHaveLength(1);
       expect(findings[0].severity, kexGroup).toBe('high');
-      expect(findings[0].rationale).toContain('not a confirmed break');
-      expect(findings[0].citations.map((c) => c.sourceId)).toContain('NSA-PQC-ADVISORY-2026-12');
+      expect([findings[0].migrationPosture, findings[0].deadline], kexGroup).toEqual(['replace-now', '2027-12-31']);
+      expect(findings[0].citations.map((c) => c.sourceId)).toContain('USG-PQC-STATEMENT-2026-12-30');
+      const [tls12] = evaluate(
+        probedAsset({ tlsVersion: 'TLSv1.2', algorithm: 'ECDHE-RSA-AES256-GCM-SHA384', kexGroup }),
+        tlsProbeRules(),
+        ctx,
+      );
+      expect([tls12.migrationPosture, tls12.deadline], kexGroup).toEqual(['replace-now', '2027-12-31']);
     }
+  });
+
+  it('asks to check the Diffie-Hellman group only when TLS 1.2 negotiated DHE', () => {
+    const rationale = (algorithm: string) =>
+      evaluate(probedAsset({ tlsVersion: 'TLSv1.2', algorithm }), tlsProbeRules(), ctx)[0].rationale;
+    expect(rationale('DHE-RSA-AES256-GCM-SHA384')).toContain('check the group');
+    expect(rationale('ECDHE-RSA-AES256-GCM-SHA384')).not.toContain('check the group');
   });
 
   it('reports TLS 1.0 and 1.1 as obsolete (critical), not as a 2030 migration item', () => {

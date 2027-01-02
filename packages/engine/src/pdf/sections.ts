@@ -61,7 +61,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const POSTURE_LABELS: Record<string, string> = {
   'replace-now': 'Replace now',
-  'plan-2030': 'Plan for 2030',
+  'plan-2030': 'Plan migration',
   'prepare-2033': 'Prepare for 2033',
   advisory: 'Advisory',
 };

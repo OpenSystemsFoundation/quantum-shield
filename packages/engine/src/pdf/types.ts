@@ -2,6 +2,8 @@ export type Severity = 'critical' | 'high' | 'medium' | 'low';
 
 export type MigrationPosture =
   | 'replace-now'
+  // Shown as "Plan migration". The value predates NIST's December 2026 schedule
+  // and is kept because saved reports and JSON consumers rely on it.
   | 'plan-2030'
   | 'prepare-2033'
   | 'advisory';

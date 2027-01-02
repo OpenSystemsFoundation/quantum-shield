@@ -136,7 +136,7 @@ describe('cbomComponentFor', () => {
 });
 
 describe('posture sentence and deadlines', () => {
-  it('counts every replace-now finding as immediate and cites the 2030/2035 milestones', async () => {
+  it('counts every replace-now finding as immediate and cites the 2027, 2028 and 2032 milestones', async () => {
     const report = await runScan(
       { scanId: 'posture-count', session: buildMockSession(), overlays: [], mock: true },
       () => {},
@@ -144,7 +144,7 @@ describe('posture sentence and deadlines', () => {
     const immediate = report.findings.filter((f) => f.migrationPosture === 'replace-now').length;
     expect(immediate).toBeGreaterThan(report.summary.bySeverity.critical);
     expect(report.summary.postureSentence).toContain(`${immediate} should be remediated now`);
-    expect(report.summary.postureSentence).toContain('deprecated after 2030, disallowed after 2035');
+    expect(report.summary.postureSentence).toMatch(/disallowed after 2027;.*deprecated after 2028.*disallowed after 2032/);
     expect(report.summary.postureSentence).not.toContain('2033');
   });
 
